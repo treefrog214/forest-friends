@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#2c6b4e">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png">
+<title>숲속 친구들 공부놀이</title>
+<style>
+:root{--ink:#43291a;--soft:#7a5a45;--leaf:#3f8f6b;--leaf-d:#2c6b4e;--honey:#ffc93c;--honey-d:#d4940c;--berry:#e4574c;--berry-d:#b93a31;--sky:#3d86bd;--sky-d:#2a628e;--line:#b9d3b2;--card:#fff;--bg:#d9eed3;font-size:clamp(16px,2.1vmin + 3px,24px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:linear-gradient(#e6f4f7,#d9eed3 55%,#bfe0b4);background-attachment:fixed;color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:600;touch-action:manipulation;user-select:none;-webkit-user-select:none;word-break:keep-all}
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:max(.8rem,env(safe-area-inset-top)) 1.2rem max(.8rem,env(safe-area-inset-bottom));max-width:76rem;margin:auto}
+button,input,textarea,select{font:inherit;color:inherit}
+h1{font-size:2.5rem;line-height:1.2}h2{font-size:1.7rem;line-height:1.25}
+.bear,.honey{display:block;width:100%;height:auto;overflow:visible}
+#app.fixed{height:100vh;height:100dvh;min-height:30rem}
+.btn{border:0;border-radius:1.2rem;padding:.7rem 1.4rem;min-height:3.6rem;font-size:1.5rem;font-weight:800;background:var(--card);box-shadow:0 .3rem 0 var(--line);cursor:pointer}
+.btn:active{transform:translateY(.2rem);box-shadow:0 .1rem 0 var(--line)}
+.btn:focus-visible,.card:focus-visible{outline:.25rem solid var(--sky-d);outline-offset:.15rem}
+.btn:disabled{opacity:.4}
+.btn.go{background:var(--leaf-d);color:#fff;box-shadow:0 .3rem 0 #1b4834}
+.btn.honeyb{background:var(--honey);box-shadow:0 .3rem 0 var(--honey-d)}
+.btn.blue{background:var(--sky-d);color:#fff;box-shadow:0 .3rem 0 #1b4364}
+.btn.small{font-size:1.05rem;min-height:2.9rem;padding:.4rem 1rem}
+.row{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
+.center{justify-content:center;text-align:center}
+.top{display:flex;align-items:center;gap:1rem;margin-bottom:.8rem}
+.top h2{flex:1}
+/* 첫 화면 */
+.home{flex:1;display:flex;flex-direction:column;justify-content:center;gap:1.6rem}
+.hello{display:flex;align-items:center;justify-content:center;gap:1.2rem}
+.hello .pic{width:9rem;flex:none}
+.hello p{font-size:1.35rem;color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem}
+.big{border:0;border-radius:2rem;padding:1.6rem;min-height:15rem;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem}
+.big b{font-size:2.6rem}.big span{font-size:1.2rem}
+.big .pic{width:7.5rem}
+.big.d{background:var(--leaf-d);box-shadow:0 .5rem 0 #1b4834}.big.m{background:var(--sky-d);box-shadow:0 .5rem 0 #1b4364}
+.big:active{transform:translateY(.3rem);box-shadow:none}
+/* 고르기 */
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:1rem;padding-bottom:1rem}
+.card{border:0;text-align:left;background:var(--card);border-radius:1.4rem;padding:1.1rem 1.2rem;box-shadow:0 .3rem 0 var(--line);cursor:pointer;display:flex;flex-direction:column;gap:.25rem;min-height:7.6rem}
+.card b{font-size:1.55rem}.card span{font-size:1.1rem;color:var(--soft)}
+.card.on{background:#fff2c4;box-shadow:0 .3rem 0 var(--honey-d)}
+.card .bar{height:.7rem;border-radius:1rem;background:#ecd9a0;margin-top:auto;overflow:hidden}
+.card .bar i{display:block;height:100%;background:var(--leaf)}
+.sect{font-size:1.2rem;color:var(--leaf-d);grid-column:1/-1;margin-top:.3rem}
+/* 진행 길 */
+.path{flex:1;position:relative;height:3.2rem;margin:0 .5rem}
+.path .road{position:absolute;left:0;right:0;bottom:.35rem;height:.9rem;border-radius:1rem;background:#fff;overflow:hidden}
+.path .road i{display:block;height:100%;background:var(--honey);transition:width .4s}
+.path .me{position:absolute;bottom:.5rem;width:2.6rem;margin-left:-1.3rem;transition:left .4s}
+.path .pot{position:absolute;right:-.7rem;bottom:.2rem;width:2.3rem}
+.count{font-size:1.35rem;font-weight:800;white-space:nowrap}
+/* 받아쓰기 */
+.study{flex:1;display:flex;flex-direction:column;gap:.8rem;min-height:0}
+.pad{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.pad canvas{background:#fff;border-radius:.8rem;box-shadow:0 .3rem 0 var(--line);touch-action:none;display:block}
+.pad .note{font-size:1.7rem;text-align:center;background:#fff;border-radius:1.4rem;padding:2rem;line-height:1.6;display:flex;flex-direction:column;align-items:center}
+.pad .note .pic{width:7rem}
+.answer{background:#fff2c4;border-radius:1.2rem;padding:.7rem 1rem;text-align:center;font-size:clamp(2rem,6.4vw,3.9rem);font-weight:800;line-height:1.3;user-select:text}
+.answer i{font-style:normal;font-weight:400;color:#c98a1c;font-size:.5em;margin:0 .15em;vertical-align:-.35em}
+.mark{font-size:1.75rem;min-height:4.8rem;flex:1}
+/* 연산 */
+.calc{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:1.2rem;align-items:center}
+.q{display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center}
+.expr{font-size:clamp(2.6rem,7vw,5.2rem);font-weight:800;display:flex;align-items:center;justify-content:center;gap:.22em;white-space:nowrap}
+.box{display:inline-flex;align-items:center;justify-content:center;min-width:1.6em;height:1.35em;border:.07em dashed var(--honey-d);border-radius:.25em;background:#fff}
+.box.ok{border-style:solid;border-color:var(--leaf);background:#dff3e4}
+.box.tell{border-style:solid;background:#fff2c4}
+.say{font-size:1.5rem;min-height:2.2rem}
+.tree{width:min(100%,24rem)}
+.tree text{font-size:46px;font-weight:800;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.keys .btn{font-size:2.3rem;min-height:5rem;padding:0}
+.keys .btn.word{font-size:1.5rem}
+.hint{width:min(100%,25rem);background:#fff;border-radius:1rem;padding:.7rem}
+/* 끝, 스티커 */
+.done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;text-align:center}
+.done .pic{width:min(38vmin,17rem);animation:pop .6s}
+.done p{font-size:1.4rem}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.1)}100%{transform:none}}
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:1rem}
+.book div{background:#fff;border-radius:1.2rem;padding:1.3rem 1rem .7rem;text-align:center;font-size:1.05rem}
+.book .no{background:rgba(255,255,255,.5);color:var(--soft);display:flex;align-items:center;justify-content:center;font-size:2.4rem;min-height:9rem}
+.over{position:fixed;inset:0;background:rgba(40,60,45,.55);display:flex;align-items:center;justify-content:center;padding:1rem;z-index:5}
+.over>div{background:#fff;border-radius:1.8rem;padding:1.6rem;max-width:34rem;text-align:center;display:flex;flex-direction:column;gap:1rem;align-items:center;font-size:1.4rem;line-height:1.5}
+.over .pic{width:8rem}
+/* 어른 화면 */
+.panel{background:#fff;border-radius:1.2rem;padding:1.1rem;margin-bottom:1rem;display:flex;flex-direction:column;gap:.7rem;user-select:text}
+.panel p,.panel li,.panel label{font-size:1.05rem;font-weight:500;line-height:1.6}
+.panel input[type=text],.panel textarea,.over input{border:.12rem solid var(--line);border-radius:.7rem;padding:.6rem .8rem;width:100%;font-weight:500;background:#fff;user-select:text;-webkit-user-select:text}
+.panel textarea{min-height:13rem;line-height:1.8;resize:vertical}
+.panel input[type=checkbox]{width:1.4rem;height:1.4rem;vertical-align:middle}
+.lst{border-top:.12rem solid var(--line);padding-top:.8rem;display:flex;flex-direction:column;gap:.6rem}
+table{border-collapse:collapse;font-size:1.05rem}td{padding:.25rem 1.2rem .25rem 0;font-weight:500}.miss td{vertical-align:top;line-height:1.6}.miss td:not(:last-child){white-space:nowrap}
+@media (orientation:portrait){
+ .calc{grid-template-columns:1fr;align-content:space-evenly}
+ .keys{grid-template-columns:repeat(5,1fr)}
+ .keys .del{grid-column:span 2;order:1}.keys .go{grid-column:span 3;order:2}
+ .expr{font-size:clamp(2.8rem,11vw,6rem)}
+}
+@media (max-width:600px){.two{grid-template-columns:1fr}.big{min-height:9rem;padding:1rem}.big .pic{width:5rem}.hello .pic{width:6rem}h1{font-size:1.9rem}.top{flex-wrap:wrap;gap:.6rem}}
+@media (max-height:560px){.keys .btn{min-height:3.4rem;font-size:1.7rem}.big{min-height:9rem}.big .pic{width:5rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 아이마다 다른 색 */
+body.rabbit{--ink:#3b2f4a;--soft:#6b5b80;--leaf:#8a6bb8;--leaf-d:#67498f;--honey:#f9c6d3;--honey-d:#d98aa2;--sky-d:#3f6a94;--line:#d5c9e4;background:linear-gradient(#fbf6ff,#efe6f8 60%,#e2d6f0);background-attachment:fixed}
+body.rabbit .btn.go,body.rabbit .big.d{box-shadow:0 .3rem 0 #452f63}
+body.dino{--leaf:#3c8f4f;--leaf-d:#27683a;--honey:#ffd05a;--sky-d:#1f6d9c;--line:#a9cfa0;background:linear-gradient(#cfeefa,#dff3c9 55%,#b5dc93);background-attachment:fixed}
+.big.h{background:#a2512a;box-shadow:0 .5rem 0 #71351a}body.rabbit .big.h{background:#96456a;box-shadow:0 .5rem 0 #682c48}
+.two.three{grid-template-columns:repeat(3,1fr)}.two.three .big b{font-size:2.1rem}
+.kids{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,18rem));gap:1.4rem;justify-content:center}
+.kid{border:0;border-radius:2rem;background:#fff;box-shadow:0 .4rem 0 var(--line);padding:1.4rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.6rem}
+.kid .pic{width:9rem}.kid b{font-size:2.2rem}.kid span{font-size:1.1rem;color:var(--soft)}
+.pin{display:flex;flex-direction:column;align-items:center;gap:1rem;justify-content:center;flex:1}
+.pin .pic{width:7rem}.slots{display:flex;gap:.8rem}.slots i{width:3.4rem;height:3.4rem;border-radius:1rem;background:#fff;border:.15rem solid var(--line);display:grid;place-items:center;font-size:2rem;font-style:normal}
+.pinpad{display:grid;grid-template-columns:repeat(3,6rem);gap:.7rem}.pinpad .btn{font-size:2.4rem;min-height:5rem;padding:0}.pinpad .btn.w{font-size:1.2rem}
+.txt{font-size:clamp(1.9rem,5vw,3.6rem);font-weight:800;line-height:1.6;text-align:center}.txt.long{font-size:clamp(1.6rem,3.5vw,2.5rem)}.txt .box{min-width:1.9em;padding:0 .2em;vertical-align:middle}
+.txt u,.lines u{text-decoration-color:#d92b3a;text-decoration-thickness:.12em;text-underline-offset:.2em}
+.fr{display:inline-flex;align-items:center;gap:.12em;vertical-align:middle;margin:0 .08em}.fr>span{display:inline-flex;flex-direction:column;align-items:center;line-height:1.25;font-size:.8em}.fr>span b{border-bottom:.08em solid currentColor;padding:0 .15em}.fr>span em{font-style:normal;padding:0 .15em}
+.fin{display:inline-flex;align-items:center;gap:.25em;vertical-align:middle}.fin button{font:inherit;font-size:.72em;min-width:1.9em;height:1.35em;border:.07em dashed var(--honey-d);border-radius:.25em;background:#fff;padding:0 .15em;line-height:1}.fin button.sel{border-style:solid;background:#fff2c4}.fin>span{display:flex;flex-direction:column;gap:.12em}.fin i{height:.07em;background:currentColor}
+.hint.t{font-size:1.3rem;line-height:1.7;width:min(100%,34rem);text-align:center}.lines{list-style:none;padding:0;font-size:1.35rem;line-height:1.6}
+.quiz{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:1rem;text-align:center}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:1rem;width:min(100%,54rem)}.opts .btn{font-size:2.6rem;min-height:7rem;line-height:1.2;overflow-wrap:anywhere}.opts .btn.e{font-size:5rem}.opts .btn.ok{background:#dff3e4;box-shadow:0 .3rem 0 var(--leaf)}.opts .btn.no{opacity:.35}
+.opts.set{grid-template-columns:repeat(6,1fr)}.opts.set .btn{font-size:2rem;min-height:4.6rem;padding:.2rem}.opts .btn.on{background:#fff2c4;box-shadow:0 .3rem 0 var(--honey-d)}
+.bigpic{font-size:7.5rem;line-height:1.15}
+.cnt{display:flex;gap:1.2rem;flex-wrap:wrap;justify-content:center;align-items:center;font-size:3rem}.cnt>div{display:grid;grid-template-columns:repeat(5,1.3em);gap:.12em;background:#fff;border-radius:1rem;padding:.35em;justify-items:center;line-height:1.25}.cnt s{opacity:.28}.opts .cnt{font-size:2.3rem}.opts .cnt>div{background:none;padding:0;grid-template-columns:repeat(4,1.25em)}
+.tabs{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}.tabs .on{background:var(--leaf-d);color:#fff}
+.kidrow{display:grid;grid-template-columns:4rem 1fr;gap:.9rem;border-top:.12rem solid var(--line);padding-top:.9rem;align-items:center}.kidrow select{border:.12rem solid var(--line);border-radius:.7rem;padding:.5rem;background:#fff}
+@media (orientation:portrait){.txt{font-size:clamp(2rem,7vw,4rem)}.two.three{grid-template-columns:1fr}.two.three .big{min-height:9rem}}
+@media (max-width:600px){.opts.set{grid-template-columns:repeat(4,1fr)}.kids{grid-template-columns:1fr}}
+.opts.n2{grid-template-columns:repeat(2,1fr)}.opts.n4{grid-template-columns:repeat(4,1fr)}
+@media (orientation:portrait){#tm{flex-basis:100%!important;order:-1;text-align:center}.opts.n4{grid-template-columns:repeat(2,1fr)}}
+/* 글을 못 읽는 아이: 단추에 그림을 붙이고, 말하는 곳이 반짝인다 */
+.ic{font-size:1.5em;line-height:1;margin-right:.3rem;vertical-align:-.12em}.little .btn.small{min-height:3.6rem}.card .ic{font-size:2.2rem}
+.glow{outline:.4rem solid #ff8a1f;outline-offset:.3rem;animation:glow .8s infinite alternate}@keyframes glow{to{outline-color:#ffd23c;transform:scale(1.03)}}
+.card.sel{background:#fff2c4;outline:.3rem solid var(--leaf-d)}.book [data-a]{cursor:pointer}
+</style>
+</head>
+<body>
+<main id="app">잠깐만 기다려 주세요.</main>
+<script>
+'use strict';
+const M_bear = (() => {
+// 직접 그린 곰 그림. 스티커는 같은 곰에 장식과 털 색만 바꾼다.
+const FUR = { brown: ['#a9713f', '#8a5829', '#f1d6ae'], honey: ['#dca452', '#b9802f', '#fbe9c4'], cocoa: ['#7b5139', '#5e3a26', '#e2c1a0'], milk: ['#f3e7d3', '#d2bd9c', '#fffaf0'], berry: ['#c98a86', '#a5655f', '#f9ded8'] };
+const ACC = {
+  none: '',
+  ribbon: '<path d="M138 38l26-14v34zM138 38l-26-14v34z" fill="#e4574c"/><circle cx="138" cy="40" r="8" fill="#b93a31"/>',
+  crown: '<path d="M66 46l-6-36 22 16 18-24 18 24 22-16-6 36z" fill="#f7c331" stroke="#d99b12" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="32" r="6" fill="#e4574c"/>',
+  hat: '<path d="M56 46q44-22 88 0l-4-10q-6-32-40-32t-40 32z" fill="#3f8f6b"/><path d="M48 50q52-26 104 0l2 9q-54-24-108 0z" fill="#2c6b4e"/>',
+  flower: '<g fill="#fff" stroke="#e7a9c0" stroke-width="2"><circle cx="146" cy="34" r="10"/><circle cx="160" cy="45" r="10"/><circle cx="154" cy="61" r="10"/><circle cx="137" cy="61" r="10"/><circle cx="131" cy="45" r="10"/></g><circle cx="146" cy="49" r="8" fill="#f7c331"/>',
+  glasses: '<g fill="#fff" fill-opacity=".45" stroke="#2e5f93" stroke-width="5"><circle cx="70" cy="98" r="20"/><circle cx="130" cy="98" r="20"/></g><path d="M90 98h20" stroke="#2e5f93" stroke-width="5"/>',
+  scarf: '<path d="M44 160q56 30 112 0l6 18q-62 34-124 0z" fill="#e4574c"/><path d="M128 176l24-6 10 28-24 2z" fill="#c4433a"/>',
+  star: '<path d="M100 2l9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3z" fill="#f7c331" stroke="#d99b12" stroke-width="3" stroke-linejoin="round"/>',
+  chef: '<path d="M66 50V32q-20-4-14-20t24-8q24-14 48 0 20-6 24 8t-14 20v18q-34-10-68 0z" fill="#fff" stroke="#c9d3d8" stroke-width="3"/>',
+  leaf: '<path d="M100 46q-4-34 34-42 6 36-34 42z" fill="#63a94f"/><path d="M100 46q10-22 26-34" stroke="#3f7a30" stroke-width="3" fill="none"/>',
+  heart: '<path d="M154 176c-26-16-30-28-24-38 7-10 19-7 24 3 5-10 17-13 24-3 6 10 2 22-24 38z" fill="#ea5f74"/>',
+  party: '<path d="M74 48L104 0l24 48q-27-10-54 0z" fill="#5aa7d6"/><path d="M84 32l34-4M92 18l18-2" stroke="#fff" stroke-width="5"/><circle cx="104" cy="4" r="7" fill="#f7c331"/>',
+};
+function bear(acc = 'none', fur = 'brown', mood = 'happy') {
+  const [f, d, m] = FUR[fur];
+  const eyes = mood === 'glad'
+    ? '<path d="M60 100q10-14 20 0M120 100q10-14 20 0" stroke="#3a2417" stroke-width="6" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="70" cy="98" r="8" fill="#3a2417"/><circle cx="130" cy="98" r="8" fill="#3a2417"/><circle cx="73" cy="95" r="2.5" fill="#fff"/><circle cx="133" cy="95" r="2.5" fill="#fff"/>';
+  return `<svg viewBox="0 0 200 200" class="bear" aria-hidden="true"><circle cx="42" cy="52" r="26" fill="${f}"/><circle cx="158" cy="52" r="26" fill="${f}"/><circle cx="42" cy="52" r="13" fill="${m}"/><circle cx="158" cy="52" r="13" fill="${m}"/><ellipse cx="100" cy="106" rx="82" ry="74" fill="${f}"/><path d="M27 140q73 56 146 0-20 40-73 40t-73-40z" fill="${d}" opacity=".25"/><ellipse cx="100" cy="130" rx="38" ry="30" fill="${m}"/><ellipse cx="100" cy="115" rx="12" ry="9" fill="#3a2417"/><path d="M100 124v8M86 134q14 14 28 0" stroke="#3a2417" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="42" cy="122" r="11" fill="#ee8f7d" opacity=".5"/><circle cx="158" cy="122" r="11" fill="#ee8f7d" opacity=".5"/>${eyes}${ACC[acc] || ''}</svg>`;
+}
+const honey = '<svg viewBox="0 0 100 100" class="honey" aria-hidden="true"><path d="M18 34q-8 56 32 58 40-2 32-58z" fill="#e08a2c"/><rect x="12" y="20" width="76" height="18" rx="9" fill="#b9651a"/><path d="M20 30h60q2 20-8 20-8 0-8-9-2 22-12 22-9 0-9-20-3 9-11 9-12 0-12-22z" fill="#ffd24a"/><rect x="30" y="66" width="40" height="16" rx="6" fill="#fff3d3"/></svg>';
+const furs = Object.keys(FUR), accs = Object.keys(ACC).slice(1);
+const STICKERS = [...accs.map((a, i) => [a, furs[i % 5]]), ...accs.map((a, i) => [a, furs[(i + 2) % 5]])];
+const STICKER_NAMES = { ribbon: '리본 곰', crown: '임금님 곰', hat: '모자 곰', flower: '꽃 곰', glasses: '안경 곰', scarf: '목도리 곰', star: '별 곰', chef: '요리사 곰', leaf: '새싹 곰', heart: '하트 곰', party: '잔치 곰' };
+
+return {ACC, bear, honey, STICKERS, STICKER_NAMES};
+})();
+const M_friends = (() => {
+const { bear, honey, ACC } = M_bear;// 직접 그린 친구들. 곰은 bear.js, 토끼·공룡과 엉뚱한 친구들은 여기서 그린다.
+
+const COL = {
+  bear: ['brown', 'honey', 'cocoa', 'milk', 'berry'],
+  rabbit: [['#f6f1ee', '#dccfca', '#f7b8c6'], ['#d9c6b4', '#b89d86', '#f3cfc4'], ['#c9c6d8', '#a3a0b8', '#f0c3d2'], ['#f9d5dc', '#e0a9b5', '#fff0f3'], ['#a98468', '#84624a', '#f0cbb8']],
+  dino: [['#6dbb6a', '#478f49', '#e8f5c8'], ['#5aa9d6', '#377fab', '#dff1fb'], ['#f0a04b', '#c97925', '#ffeccf'], ['#a98bd6', '#7f62ad', '#efe6fb'], ['#ea7f7f', '#bf5555', '#ffe3dc']],
+};
+const eyes = glad => (glad
+  ? '<path d="M60 100q10-14 20 0M120 100q10-14 20 0" stroke="#3a2417" stroke-width="6" fill="none" stroke-linecap="round"/>'
+  : '<circle cx="70" cy="98" r="8" fill="#3a2417"/><circle cx="130" cy="98" r="8" fill="#3a2417"/><circle cx="73" cy="95" r="2.5" fill="#fff"/><circle cx="133" cy="95" r="2.5" fill="#fff"/>');
+const svg = (box, body) => `<svg viewBox="${box}" class="bear" aria-hidden="true">${body}</svg>`;
+function rabbit(acc, [f, d, m], glad) {
+  return svg('-30 -60 260 260', `<g stroke="${d}" stroke-width="3"><ellipse cx="64" cy="0" rx="21" ry="56" fill="${f}" transform="rotate(-9 64 0)"/><ellipse cx="136" cy="0" rx="21" ry="56" fill="${f}" transform="rotate(9 136 0)"/></g><ellipse cx="64" cy="4" rx="10" ry="40" fill="${m}" transform="rotate(-9 64 4)"/><ellipse cx="136" cy="4" rx="10" ry="40" fill="${m}" transform="rotate(9 136 4)"/><ellipse cx="100" cy="108" rx="78" ry="70" fill="${f}" stroke="${d}" stroke-width="3"/><path d="M92 114h16l-8 9z" fill="#d9657f"/><path d="M100 123v8M84 131q8 10 16 0 8 10 16 0" stroke="#3a2417" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M93 138h14v13q-7 4-14 0z" fill="#fff" stroke="${d}" stroke-width="2"/><g stroke="${d}" stroke-width="3" stroke-linecap="round"><path d="M46 122l-26-5M46 130l-25 6M154 122l26-5M154 130l25 6"/></g><circle cx="52" cy="118" r="10" fill="#f28fa3" opacity=".45"/><circle cx="148" cy="118" r="10" fill="#f28fa3" opacity=".45"/>${eyes(glad)}${ACC[acc] || ''}`);
+}
+function dino(acc, [f, d, m], glad) {
+  return svg('-5 -8 210 210', `<g fill="${d}"><path d="M30 78L6 58l34-4zM48 50L34 20l34 12zM76 36L82 2l26 30zM170 78l24-20-34-4zM152 50l14-30-34 12zM124 36L118 2 92 32z"/></g><ellipse cx="100" cy="100" rx="78" ry="68" fill="${f}"/><ellipse cx="100" cy="140" rx="66" ry="44" fill="${f}"/><path d="M42 138q58 26 116 0 2 38-58 40-60-2-58-40z" fill="${m}"/><path d="M46 140q54 24 108 0" stroke="#3a2417" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M66 147l7 13 7-11zM120 149l7 11 7-13z" fill="#fff" stroke="${d}" stroke-width="2"/><circle cx="88" cy="122" r="4.5" fill="${d}"/><circle cx="112" cy="122" r="4.5" fill="${d}"/><g fill="${d}" opacity=".45"><circle cx="44" cy="80" r="6"/><circle cx="36" cy="97" r="4"/><circle cx="156" cy="80" r="6"/><circle cx="164" cy="97" r="4"/></g>${eyes(glad)}${ACC[acc] || ''}`);
+}
+const face = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><circle cx="-16" r="9" fill="#fff" stroke="#3a2417" stroke-width="2"/><circle cx="16" r="9" fill="#fff" stroke="#3a2417" stroke-width="2"/><circle cx="-13" cy="2" r="4.5" fill="#3a2417"/><circle cx="12" cy="-2" r="4.5" fill="#3a2417"/><path d="M-12 16q12 16 24 0z" fill="#c8443c" stroke="#3a2417" stroke-width="3" stroke-linejoin="round"/></g>`;
+// 엉뚱한 친구들: 먹을 것과 동물을 섞어 새로 만든 그림
+const SILLY = {
+  octo: ['식빵 문어', `<g fill="none" stroke="#e08aa0" stroke-width="15" stroke-linecap="round"><path d="M56 140q-30 14-28 44M80 146q-8 24-20 40M106 148q0 24 4 40M130 146q10 20 26 34M146 138q30 6 32 34"/></g><path d="M44 146V74q-22-10-10-34 14-22 66-22t66 22q12 24-10 34v72z" fill="#f7d79a" stroke="#b9762f" stroke-width="9" stroke-linejoin="round"/>${face(100, 82, 1.4)}`],
+  snail: ['수박 달팽이', `<path d="M14 176q-4-26 24-28h120q18-4 18-34l18-2q6 62-36 64z" fill="#f3c98b" stroke="#b98645" stroke-width="4"/><circle cx="88" cy="100" r="62" fill="#fff" stroke="#3f9a4d" stroke-width="13"/><circle cx="88" cy="100" r="49" fill="#ef5a5a"/><g fill="#3a2417"><ellipse cx="66" cy="126" rx="4" ry="7"/><ellipse cx="110" cy="126" rx="4" ry="7"/><ellipse cx="88" cy="66" rx="4" ry="7"/><ellipse cx="54" cy="94" rx="4" ry="7"/><ellipse cx="122" cy="92" rx="4" ry="7"/></g>${face(88, 94, 1)}<path d="M178 114l-8-34M190 112l6-34" stroke="#b98645" stroke-width="5"/><circle cx="169" cy="76" r="8" fill="#fff" stroke="#3a2417" stroke-width="3"/><circle cx="197" cy="74" r="8" fill="#fff" stroke="#3a2417" stroke-width="3"/>`],
+  giraffe: ['도넛 기린', `<path d="M84 196V92h34v104z" fill="#f6c65b"/><g fill="#a9652a"><circle cx="94" cy="112" r="6"/><circle cx="108" cy="134" r="7"/><circle cx="93" cy="154" r="6"/></g><path d="M80 34L74 8M120 34l6-26" stroke="#a9652a" stroke-width="7" stroke-linecap="round"/><circle cx="74" cy="8" r="7" fill="#a9652a"/><circle cx="126" cy="8" r="7" fill="#a9652a"/><ellipse cx="100" cy="66" rx="50" ry="42" fill="#f6c65b"/>${face(100, 58, 1.2)}<circle cx="101" cy="160" r="36" fill="none" stroke="#e79ac0" stroke-width="24"/><g stroke-width="5" stroke-linecap="round"><path d="M70 146l7-6M130 142l7 6" stroke="#fff"/><path d="M76 184l8 5M134 172l-5 8" stroke="#57b0dd"/><path d="M98 126h9M100 195h9" stroke="#ffd24a"/></g>`],
+  chick: ['전구 병아리', `<g fill="#f7c331" opacity=".5"><path d="M100 0l7 16H93zM22 40l16 10-10 9zM178 40l-16 10 10 9zM4 104l18-5v12zM196 104l-18-5v12z"/></g><path d="M66 150q-34-28-34-66a68 64 0 0 1 136 0q0 38-34 66z" fill="#ffe36b" stroke="#e0b02c" stroke-width="4"/><path d="M70 150h60v26H70z" fill="#b9c3c9"/><path d="M70 159h60M70 168h60" stroke="#7f8b92" stroke-width="4"/><path d="M82 178v14m-8 2h16M118 178v14m-8 2h16" stroke="#e8842c" stroke-width="6" stroke-linecap="round"/><g fill="#fff" stroke="#3a2417" stroke-width="2"><circle cx="78" cy="82" r="13"/><circle cx="122" cy="82" r="13"/></g><circle cx="82" cy="85" r="6" fill="#3a2417"/><circle cx="117" cy="79" r="6" fill="#3a2417"/><path d="M86 104h28l-14 18z" fill="#e8842c"/>`],
+  lion: ['라면 사자', `<g fill="none" stroke="#f2b73a" stroke-width="10" stroke-linecap="round"><path d="M100 24q-16-22-34-8t-24 14-22 26-12 30 4 32 14 30 26 20 32 10 34 0 32-10 26-22 12-30 2-32-12-28-24-24-26-12-28 4z"/><path d="M60 34q-10 20-26 26M140 34q8 18 26 26M30 110q12 14 8 34M170 110q-12 14-8 34M70 172q14-6 30 4 16-10 30-4"/></g><circle cx="100" cy="100" r="58" fill="#ffd98a"/>${face(100, 88, 1.5)}<path d="M150 30l34-26M158 38l34-24" stroke="#8a5829" stroke-width="6" stroke-linecap="round"/><ellipse cx="56" cy="152" rx="17" ry="12" fill="#fff" stroke="#e79ac0" stroke-width="5"/>`],
+};
+const accs = Object.keys(ACC).slice(1);
+const pair = c => [...accs.map((a, i) => [a, c[i % 5]]), ...accs.map((a, i) => [a, c[(i + 2) % 5]])];
+const ANAME = { ribbon: '리본', crown: '임금님', hat: '모자', flower: '꽃', glasses: '안경', scarf: '목도리', star: '별', chef: '요리사', leaf: '새싹', heart: '하트', party: '잔치' };
+const THEMES = { bear: '곰돌이', rabbit: '토끼', dino: '공룡' };
+const SHORT = { bear: '곰', rabbit: '토끼', dino: '공룡' };
+function draw(theme, acc = 'none', color = 0, mood = 'happy') {
+  if (SILLY[acc]) return svg('0 0 204 204', SILLY[acc][1]);
+  const c = COL[theme][color] || COL[theme][0];
+  return theme === 'rabbit' ? rabbit(acc, c, mood === 'glad') : theme === 'dino' ? dino(acc, c, mood === 'glad') : bear(acc, c, mood);
+}
+// 스티커 차례. 공룡 쪽에는 엉뚱한 친구들을 사이사이에 섞는다
+function stickers(theme) {
+  const base = pair([0, 1, 2, 3, 4]);
+  if (theme !== 'dino') return base;
+  const s = Object.keys(SILLY).map(k => [k, 0]); return base.flatMap((x, i) => (i % 4 === 1 && s.length ? [x, s.shift()] : [x]));
+}
+const stickerName = (theme, [a]) => (SILLY[a] ? SILLY[a][0] : `${ANAME[a]} ${SHORT[theme]}`);
+const goal = theme => (theme === 'bear' ? honey : theme === 'rabbit'
+  ? '<svg viewBox="0 0 100 100" class="honey" aria-hidden="true"><path d="M44 34q-20-8-18-26 16 2 22 20 0-20 12-26 8 14 0 28 14-10 24-4-6 14-26 14z" fill="#5da24a"/><path d="M28 40q22-14 44 0-4 40-20 56-20-18-24-56z" fill="#f08a34"/><path d="M36 54h14M52 66h12M42 76h10" stroke="#c9641a" stroke-width="4" stroke-linecap="round"/></svg>'
+  : '<svg viewBox="0 0 100 100" class="honey" aria-hidden="true"><path d="M50 6q32 26 32 56a32 32 0 0 1-64 0Q18 32 50 6z" fill="#fff6dc" stroke="#d2bd8a" stroke-width="4"/><g fill="#6dbb6a"><circle cx="40" cy="42" r="8"/><circle cx="62" cy="58" r="10"/><circle cx="38" cy="72" r="7"/></g></svg>');
+
+return {THEMES, draw, stickers, stickerName, goal};
+})();
+const M_math = (() => {
+// 1학년 연산 문제 만들기. 화면과 상관없는 순수 계산만 둔다(tests/test_math.mjs가 검사).
+// 식 문제: nums[0] ops[0] nums[1] ... = nums[끝],  blank 번째 수가 빈칸이다.
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[R(0, a.length - 1)];
+
+function ex(nums, ops, blank) {
+  let r = nums[0];
+  ops.forEach((o, i) => { r = o === '+' ? r + nums[i + 1] : r - nums[i + 1]; });
+  const all = [...nums, r];
+  if (blank === undefined) blank = all.length - 1;
+  return { v: 'expr', nums: all, ops, blank, ans: all[blank] };
+}
+const gather = (a, b) => ({ v: 'gather', nums: [a, b, a + b], blank: 2, ans: a + b });
+const split = (total, a) => {
+  const blank = R(0, 1), nums = blank ? [a, total - a, total] : [total - a, a, total];
+  return { v: 'split', nums, blank, ans: nums[blank] };
+};
+const flip = (a, b) => (R(0, 1) ? [a, b] : [b, a]);
+
+// 문제 유형. name은 부모 화면에 보인다.
+const TYPES = {
+  g5: { name: '모으기 (5까지)', gen() { const t = R(2, 5), a = R(1, t - 1); return gather(a, t - a); } },
+  g9: { name: '모으기 (6~9)', gen() { const t = R(6, 9), a = R(1, t - 1); return gather(a, t - a); } },
+  s5: { name: '가르기 (5까지)', gen() { const t = R(2, 5); return split(t, R(1, t - 1)); } },
+  s9: { name: '가르기 (6~9)', gen() { const t = R(6, 9); return split(t, R(1, t - 1)); } },
+
+  a5: { name: '더하기 (합이 5까지)', gen() { const t = R(2, 5), a = R(1, t - 1); return ex([a, t - a], ['+']); } },
+  a9: { name: '더하기 (합이 6~9)', gen() { const t = R(6, 9), a = R(1, t - 1); return ex([a, t - a], ['+']); } },
+  a0: { name: '0이 있는 더하기', w: .4, gen() { return ex(flip(R(1, 9), 0), ['+']); } },
+
+  m5: { name: '빼기 (5까지에서)', gen() { const a = R(2, 5); return ex([a, R(1, a - 1)], ['-']); } },
+  m9: { name: '빼기 (6~9에서)', gen() { const a = R(6, 9); return ex([a, R(1, a - 1)], ['-']); } },
+  m0: { name: '0이 있는 빼기', w: .4, gen() { const a = R(1, 9); return ex([a, pick([0, a])], ['-']); } },
+
+  g10: { name: '10 모으기', gen() { const a = R(1, 9); return gather(a, 10 - a); } },
+  s10: { name: '10 가르기', gen() { return split(10, R(1, 9)); } },
+  g18: { name: '십몇 모으기', gen() { const a = R(2, 9); return gather(a, R(11 - a, 9)); } },
+  s18: { name: '십몇 가르기', gen() { const a = R(2, 9), b = R(11 - a, 9); return split(a + b, a); } },
+
+  t3a: { name: '세 수 더하기', gen() { const t = R(3, 9), a = R(1, t - 2), b = R(1, t - a - 1); return ex([a, b, t - a - b], ['+', '+']); } },
+  t3m: { name: '세 수 빼기', gen() { const a = R(3, 9), b = R(1, a - 1), c = R(1, a - b); return ex([a, b, c], ['-', '-']); } },
+
+  p10: { name: '10이 되는 더하기', gen() { const a = R(1, 9); return ex([a, 10 - a], ['+'], R(0, 1)); } },
+  f10: { name: '10에서 빼기', gen() { return ex([10, R(1, 9)], ['-'], pick([1, 2])); } },
+  k10: { name: '10을 만들어 세 수 더하기', gen() { const a = R(1, 9), c = R(1, 9); return ex(R(0, 1) ? [a, 10 - a, c] : [c, a, 10 - a], ['+', '+']); } },
+
+  c9: { name: '9가 있는 받아올림', gen() { return ex(flip(9, R(2, 9)), ['+']); } },
+  c8: { name: '8이 있는 받아올림', gen() { return ex(flip(8, R(3, 8)), ['+']); } },
+  c7: { name: '7, 6이 있는 받아올림', gen() { return ex(flip(...pick([[7, 4], [7, 5], [7, 6], [7, 7], [6, 5], [6, 6]])), ['+']); } },
+
+  b9: { name: '십몇 빼기 9', gen() { return ex([R(11, 18), 9], ['-']); } },
+  b8: { name: '십몇 빼기 8, 7', gen() { const b = R(7, 8); return ex([R(11, b + 9), b], ['-']); } },
+  b6: { name: '십몇 빼기 2~6', gen() { const b = R(2, 6); return ex([R(11, b + 9), b], ['-']); } },
+
+  d1: { name: '두 자리 수 더하기 한 자리 수', gen() { const t = R(1, 9) * 10, u = R(0, 8); return ex(flip(t + u, R(1, 9 - u)), ['+']); } },
+  d2: { name: '두 자리 수 빼기 한 자리 수', gen() { const t = R(1, 9) * 10, u = R(1, 9); return ex([t + u, R(1, u)], ['-']); } },
+  d3: { name: '몇십 더하기·빼기 몇십', gen() { const a = R(2, 9), b = R(1, a - 1); return R(0, 1) ? ex([a * 10, b * 10], ['-']) : ex([(a - b) * 10, b * 10], ['+']); } },
+  d4: { name: '두 자리 수끼리 더하기', gen() { const t = R(2, 9), a = R(1, t - 1), u = R(2, 9), x = R(1, u - 1); return ex([a * 10 + x, (t - a) * 10 + u - x], ['+']); } },
+  d5: { name: '두 자리 수끼리 빼기', gen() { const t = R(2, 9), a = R(1, t - 1), u = R(1, 9); return ex([t * 10 + u, a * 10 + R(1, u)], ['-']); } },
+  // 두 자리 수끼리, 레벨로 고른다
+  ta0: { name: '두 자리 수끼리 더하기 (받아올림 없음)', gen() { return TYPES.d4.gen(); } },
+  ta1: { name: '두 자리 수끼리 더하기 (받아올림 한 번)', gen() { const u = R(1, 9), x = R(10 - u, 9), a = R(1, 7), b = R(1, 8 - a); return ex([a * 10 + u, b * 10 + x], ['+']); } },
+  ta2: { name: '두 자리 수끼리 더하기 (받아올림 두 번)', gen() { const u = R(1, 9), x = R(10 - u, 9), a = R(1, 9), b = R(Math.max(1, 9 - a), 9); return ex([a * 10 + u, b * 10 + x], ['+']); } },
+  tb0: { name: '두 자리 수끼리 빼기 (받아내림 없음)', gen() { return TYPES.d5.gen(); } },
+  tb1: { name: '두 자리 수끼리 빼기 (받아내림 한 번)', gen() { const u = R(0, 8), x = R(u + 1, 9), a = R(3, 9), b = R(1, a - 2); return ex([a * 10 + u, b * 10 + x], ['-']); } },
+};
+
+const STEPS = [
+  { id: 'm1', term: '1학기', title: '가르기와 모으기', sub: '9까지의 수', types: ['g5', 'g9', 's5', 's9'] },
+  { id: 'm2', term: '1학기', title: '더하기', sub: '합이 9까지', types: ['a5', 'a9', 'a0'] },
+  { id: 'm3', term: '1학기', title: '빼기', sub: '9까지의 수', types: ['m5', 'm9', 'm0'] },
+  { id: 'm4', term: '1학기', title: '10과 십몇', sub: '가르기와 모으기', types: ['g10', 's10', 'g18', 's18'] },
+  { id: 'm5', term: '2학기', title: '세 수 계산', sub: '3 + 1 + 2,  8 - 2 - 1', types: ['t3a', 't3m'] },
+  { id: 'm6', term: '2학기', title: '10 만들기', sub: '7 + □ = 10', types: ['p10', 'f10', 'k10'] },
+  { id: 'm7', term: '2학기', title: '받아올림 더하기', sub: '8 + 5', types: ['c9', 'c8', 'c7'] },
+  { id: 'm8', term: '2학기', title: '받아내림 빼기', sub: '13 - 5', types: ['b9', 'b8', 'b6'] },
+  { id: 'm9', term: '2학기', title: '두 자리 수', sub: '34 + 5,  47 - 23', types: ['d1', 'd2', 'd3', 'd4', 'd5'] },
+  { id: 'm10', term: '모두', title: '골고루 섞어서', sub: '여러 가지 계산', types: ['a9', 'm9', 't3a', 't3m', 'p10', 'f10', 'k10', 'c9', 'c8', 'c7', 'b9', 'b8', 'b6', 'd1', 'd2', 'd3'] },
+  { id: 'w2_1', term: '두 자리 수 레벨', title: '레벨 1 더하기', sub: '34 + 25', types: ['ta0'] },
+  { id: 'w2_2', term: '두 자리 수 레벨', title: '레벨 1 빼기', sub: '58 - 23', types: ['tb0'] },
+  { id: 'w2_3', term: '두 자리 수 레벨', title: '레벨 2 더하기', sub: '27 + 15, 받아올림 한 번', types: ['ta1'] },
+  { id: 'w2_4', term: '두 자리 수 레벨', title: '레벨 2 빼기', sub: '42 - 17, 받아내림 한 번', types: ['tb1'] },
+  { id: 'w2_5', term: '두 자리 수 레벨', title: '레벨 3 더하기', sub: '67 + 58, 받아올림 두 번', types: ['ta2'] },
+  { id: 'w2_6', term: '두 자리 수 레벨', title: '레벨 4 섞어서', sub: '더하기와 빼기 모두', types: ['ta0', 'tb0', 'ta1', 'tb1', 'ta2'] },
+];
+
+const keyOf = q => q.k ? q.t + ':' + q.k : q.v + ':' + q.blank + ':' + q.nums.join(',') + (q.ops || []).join('');
+
+// stats[유형] = 최근 틀린 비율(0~1). 많이 틀린 유형일수록 최대 5배 자주 고른다.
+const weightOf = (t, stats) => (TYPES[t].w || 1) * (1 + 4 * (stats[t] || 0));
+const updateStat = (old, wrong) => +((old || 0) * .8 + (wrong ? .2 : 0)).toFixed(3);
+
+function pickType(types, stats) {
+  const ws = types.map(t => weightOf(t, stats));
+  let x = Math.random() * ws.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < types.length; i++) if ((x -= ws[i]) < 0) return types[i];
+  return types[types.length - 1];
+}
+
+// used: 이미 낸 문제의 key 목록. 되도록 같은 문제를 다시 내지 않는다.
+function make(types, stats, used, before = []) {
+  let q;
+  for (let i = 0; i < 200; i++) {
+    const t = pickType(types, stats);
+    q = { t, ...TYPES[t].gen() };
+    const k = keyOf(q); if (!used.includes(k) && (i > 80 || !before.includes(k))) break; // before: 지난번에 낸 것
+  }
+  return q;
+}
+
+// 문제를 한 줄 글로. [ ] 안이 빈칸이었던 답
+const mathText = q => q.s ? q.s.replace(/\{(\d+) (\d+)\/(\d+)\}/g, (_, w, n, d) => `${w}${'2459'.includes(w.slice(-1)) ? '와' : '과'} ${n}/${d}`).replace(/\{([^{}\s]+\/[^{}\s]+)\}/g, '$1') : (q.v === 'expr'
+  ? q.nums.map((n, i) => (i ? (i === q.nums.length - 1 ? ' = ' : q.ops[i - 1] === '-' ? ' − ' : ' + ') : '') + (i === q.blank ? `[${n}]` : n)).join('')
+  : (q.v === 'gather' ? `${q.nums[0]}, ${q.nums[1]} 모으기 → ${q.nums[2]}` : `${q.nums[2]} 가르기 → ${q.nums[0]}, ${q.nums[1]}`));
+// 틀린 것 기록에서 하루치를 같은 것끼리 묶는다. c: 틀린 횟수
+function missOf(miss, day) {
+  const by = new Map();
+  for (const x of miss) if (x.d === day) { const k = x.a + x.t, o = by.get(k) || { a: x.a, t: x.t, c: 0 }; o.c++; by.set(k, o); }
+  return [...by.values()];
+}
+
+return {TYPES, STEPS, keyOf, weightOf, updateStat, make, mathText, missOf};
+})();
+const M_spell = (() => {
+// 4·5학년 맞춤법. [문장(○가 빈칸), 맞는 말, 틀린 말, 까닭]. 고칠 때는 표준국어대사전으로 확인할 것.
+const L = s => s.trim().split('\n').map(x => x.trim().split('|').map(y => y.trim()));
+const SPELL = {
+  sa: L(`
+    그렇게 하면 안 ○.|돼|되|'되어'로 바꿔 말이 되면 '돼'예요.
+    나는 커서 요리사가 ○ 싶어.|되고|돼고|'되어고'는 말이 안 되니 '되고'예요.
+    벌써 5학년이 ○.|됐다|됬다|'되었다'가 줄면 '됐다'예요.
+    이제 가도 ○?|돼|되|'되어'로 바꿔 말이 되면 '돼'예요.
+    어른이 ○ 무엇을 할까?|되면|돼면|'되어면'은 말이 안 되니 '되면'이에요.
+    숙제가 다 ○ 놀자.|되면|돼면|'되어면'은 말이 안 되니 '되면'이에요.
+    잘 ○ 정말 다행이야.|돼서|되서|'되어서'가 줄면 '돼서'예요.
+    준비가 ○ 사람은 손을 드세요.|된|됀|'되다'에 'ㄴ'이 붙으면 '된'이에요.
+    나는 오늘 아침을 ○ 먹었다.|안|않|'아니'로 바꿔 말이 되면 '안'이에요.
+    동생은 울지 ○.|않았다|안았다|'-지' 뒤에는 '아니하다'가 줄어든 '않다'를 써요.
+    아직 비가 ○ 온다.|안|않|'아니'로 바꿔 말이 되면 '안'이에요.
+    그 책은 재미있지 ○.|않다|안다|'-지' 뒤에는 '않다'를 써요.
+    늦지 ○ 서둘렀다.|않게|안게|'-지' 뒤에는 '않다'를 써요.
+    복도에서는 뛰지 ○ 게 좋다.|않는|안는|'-지' 뒤에는 '않다'를 써요.
+    숙제를 ○ 해서 걱정이다.|안|않|'아니'로 바꿔 말이 되면 '안'이에요.
+    내가 먼저 ○.|할게|할께|소리는 [할께]로 나지만 '할게'로 적어요.
+    조금 이따가 전화○.|할게요|할께요|소리는 [할께요]로 나지만 '할게요'로 적어요.
+    내일 다시 ○.|올게|올께|약속할 때 쓰는 말은 '-ㄹ게'로 적어요.
+    무엇을 먹을○?|까|가|물을 때는 '-ㄹ까'로 적어요.
+    저는 4학년○.|이에요|이예요|받침이 있으면 '이에요'를 써요.
+    이것은 제 지우개○.|예요|에요|받침이 없으면 '이에요'가 줄어 '예요'가 돼요.
+    그건 사실이 ○.|아니에요|아니예요|'아니다'에는 '에요'가 붙어요.
+    여기는 우리 학교○.|예요|에요|받침이 없으면 '예요'를 써요.
+    저 사람은 우리 삼촌○.|이에요|이예요|받침이 있으면 '이에요'를 써요.
+    어서 ○.|오세요|오새요|높임을 나타내는 말은 '-세요'예요.
+    맛있게 ○.|드세요|드새요|높임을 나타내는 말은 '-세요'예요.
+    밥 먹고 이를 ○ 한다.|닦아야|닥아야|기본 모양은 '닦다'예요.
+    이 문제는 어렵지 ○.|않니|안니|'-지' 뒤에는 '않다'를 써요.
+    키가 많이 ○.|컸다|컷다|지난 일은 'ㅆ' 받침으로 적어요.
+    어제 할머니 댁에 ○.|갔다|갓다|지난 일은 'ㅆ' 받침으로 적어요.
+    나도 그 영화를 ○ 싶어.|보고|보구|'-고 싶다'로 적어요.
+    우리는 친구가 ○.|되었다|돼었다|'되었다'나 '됐다'로 적어요.
+    모르는 것은 물어보면 ○.|돼요|되요|'되어요'가 줄면 '돼요'예요.
+    창문을 열어도 ○ 여쭈어보았다.|되는지|돼는지|'되어는지'는 말이 안 되니 '되는지'예요.
+  `),
+  sb: L(`
+    감기가 다 ○.|나았다|낳았다|병이 없어지는 것은 '낫다', 아기나 알은 '낳다'예요.
+    닭이 알을 ○.|낳았다|나았다|아기나 알은 '낳다'를 써요.
+    선생님께서 수학을 ○ 주셨다.|가르쳐|가리켜|알게 해 주는 것은 '가르치다'예요.
+    손가락으로 북쪽을 ○.|가리켰다|가르쳤다|방향을 짚어 주는 것은 '가리키다'예요.
+    버스에서 지갑을 ○.|잃어버렸다|잊어버렸다|물건이 없어지면 '잃다'예요.
+    친구와 한 약속을 깜빡 ○.|잊어버렸다|잃어버렸다|기억이 안 나면 '잊다'예요.
+    나와 동생은 성격이 서로 ○.|다르다|틀리다|같지 않은 것은 '다르다'예요.
+    계산이 ○ 다시 풀었다.|틀려서|달라서|맞지 않은 것은 '틀리다'예요.
+    형보다 내 키가 더 ○.|작다|적다|크기는 '작다', 양은 '적다'예요.
+    올해는 작년보다 비가 ○ 내렸다.|적게|작게|양은 '적다'를 써요.
+    편지 봉투에 우표를 ○.|붙였다|부쳤다|떨어지지 않게 하는 것은 '붙이다'예요.
+    우체국에서 소포를 ○.|부쳤다|붙였다|물건을 보내는 것은 '부치다'예요.
+    약속은 ○ 지켜야 한다.|반드시|반듯이|'꼭'이라는 뜻은 '반드시'예요.
+    허리를 펴고 ○ 앉으세요.|반듯이|반드시|'비뚤지 않게'라는 뜻은 '반듯이'예요.
+    수업을 ○ 집에 갔다.|마치고|맞히고|끝내는 것은 '마치다'예요.
+    수수께끼의 답을 ○.|맞혔다|마쳤다|옳은 답을 대는 것은 '맞히다'예요.
+    찢어진 책장을 풀로 ○.|붙였다|부쳤다|떨어지지 않게 하는 것은 '붙이다'예요.
+    이 바지는 나에게 너무 ○.|작다|적다|크기는 '작다', 양은 '적다'예요.
+    의자에 바르게 ○.|앉다|않다|엉덩이를 대는 것은 '앉다'예요.
+    엄마가 아기를 꼭 ○.|안았다|않았다|두 팔로 감싸는 것은 '안다'예요.
+    국이 ○ 다시 데웠다.|식어서|식혀서|저절로 차가워지는 것은 '식다'예요.
+    동생에게 심부름을 ○.|시켰다|식혔다|하게 하는 것은 '시키다'예요.
+    뜨거운 물을 ○ 마셨다.|식혀서|시켜서|차갑게 하는 것은 '식히다'예요.
+    가방을 어깨에 ○.|메고|매고|어깨에 거는 것은 '메다'예요.
+    신발 끈을 단단히 ○.|맸다|멨다|끈을 묶는 것은 '매다'예요.
+    우리는 이름은 같지만 얼굴은 ○.|다르다|틀리다|같지 않은 것은 '다르다'예요.
+    문이 바람에 저절로 ○.|닫혔다|다쳤다|문은 '닫히다'예요.
+    넘어져서 무릎을 ○.|다쳤다|닫혔다|상처가 나는 것은 '다치다'예요.
+    우리 반이 이기기를 ○.|바랐다|바랬다|마음으로 원하는 것은 '바라다'예요.
+    햇볕에 옷 색깔이 ○.|바랬다|바랐다|색이 옅어지는 것은 '바래다'예요.
+    산 ○ 마을이 보인다.|너머|넘어|산의 저쪽이라는 뜻은 '너머'예요.
+    담을 ○ 들어가면 위험하다.|넘어|너머|넘는 움직임은 '넘어'예요.
+    종이 두 장의 길이를 ○ 보았다.|맞춰|맞혀|서로 비교하는 것은 '맞추다'예요.
+    화살을 과녁에 ○.|맞혔다|맞췄다|목표에 맞게 하는 것은 '맞히다'예요.
+    밤을 ○ 책을 읽었다.|새워|세워|잠을 안 자는 것은 '새우다'예요.
+    넘어진 자전거를 똑바로 ○.|세웠다|새웠다|서게 하는 것은 '세우다'예요.
+  `),
+  sc: L(`
+    오늘이 몇 월 ○이지?|며칠|몇일|언제나 '며칠'로 적어요.
+    동생이 방을 ○ 치웠다.|깨끗이|깨끗히|'깨끗이'로 적어요.
+    나는 ○ 생각해 보았다.|곰곰이|곰곰히|'곰곰이'로 적어요.
+    형은 ○ 숙제를 했다.|열심히|열심이|'열심히'로 적어요.
+    도서관에서는 ○ 걸어요.|조용히|조용이|'조용히'로 적어요.
+    잘못한 일을 ○ 말했다.|솔직히|솔직이|'솔직히'로 적어요.
+    시험지를 ○ 살펴보았다.|꼼꼼히|꼼꼼이|'꼼꼼히'로 적어요.
+    쉬는 시간에 ○ 책을 읽는다.|틈틈이|틈틈히|'틈틈이'로 적어요.
+    저녁에 ○를 끓여 먹었다.|김치찌개|김치찌게|'찌개'로 적어요.
+    분식집에서 ○를 먹었다.|떡볶이|떡볶기|'떡볶이'로 적어요.
+    ○ 친구를 만나 반가웠다.|오랜만에|오랫만에|'오래간만에'가 줄면 '오랜만에'예요.
+    우리는 ○ 기다렸다.|오랫동안|오랜동안|'오랫동안'으로 적어요.
+    바닷가에서 ○를 주웠다.|조개껍데기|조개껍대기|'껍데기'로 적어요.
+    푹신한 ○를 베고 잤다.|베개|배개|'베다'에서 온 말이라 '베개'예요.
+    나는 연극에서 토끼 ○을 맡았다.|역할|역활|'역할'로 적어요.
+    세수를 안 해서 ○이 끼었다.|눈곱|눈꼽|소리는 [눈꼽]이지만 '눈곱'으로 적어요.
+    옷을 ○ 입었다.|거꾸로|꺼꾸로|'거꾸로'로 적어요.
+    길에서 예쁜 ○를 주웠다.|돌멩이|돌맹이|'돌멩이'로 적어요.
+    넘어져서 ○이 까졌다.|무릎|무릅|'무릎'은 'ㅍ' 받침이에요.
+    엄마가 ○에서 요리를 하신다.|부엌|부억|'부엌'은 'ㅋ' 받침이에요.
+    구름 사이로 ○이 방긋 웃는다.|해님|햇님|'해님'으로 적어요.
+    ○으로 국을 떠먹었다.|숟가락|숫가락|'숟가락'은 'ㄷ' 받침이에요.
+    ○으로 반찬을 집었다.|젓가락|젇가락|'젓가락'은 'ㅅ' 받침이에요.
+    수박을 ○ 들고 왔다.|통째로|통채로|'나누지 않은 그대로'는 '통째로'예요.
+    콜라를 마셨더니 ○이 나왔다.|트림|트름|'트림'으로 적어요.
+    동생이 ○ 물을 쏟았다.|일부러|일부로|'일부러'로 적어요.
+    비가 오는데 ○ 나가야 하니?|굳이|구지|소리는 [구지]지만 '굳이'로 적어요.
+    화산이 ○했다.|폭발|폭팔|'폭발'로 적어요.
+    우리는 ○에 이사를 왔다.|재작년|제작년|'재작년'은 두 해 전이에요.
+    상자에 든 구슬의 ○를 세었다.|개수|갯수|'개수'로 적어요.
+    ○에 친구를 만나 같이 갔다.|등굣길|등교길|'등굣길'로 적어요.
+    설날에 따뜻한 ○을 먹었다.|만둣국|만두국|'만둣국'으로 적어요.
+    칠판의 글을 공책에 ○ 썼다.|베껴|배껴|'베끼다'로 적어요.
+    나는 매운 ○을 좋아한다.|육개장|육계장|'육개장'으로 적어요.
+  `),
+  sd: L(`
+    ○ 떡이야? 고마워!|웬|왠|'어찌 된'이라는 뜻은 '웬'이에요.
+    오늘은 ○ 기분이 좋다.|왠지|웬지|'왜인지'가 줄면 '왠지'예요.
+    네가 ○ 일로 이렇게 일찍 왔니?|웬|왠|'어찌 된'이라는 뜻은 '웬'이에요.
+    그는 반장○ 책임을 다했다.|으로서|으로써|자격을 나타낼 때는 '으로서'예요.
+    우리는 대화○ 문제를 풀었다.|로써|로서|수단을 나타낼 때는 '로써'예요.
+    그것은 친구○ 할 일이 아니다.|로서|로써|자격을 나타낼 때는 '로서'예요.
+    사과를 먹○ 배를 먹○ 마음대로 해라.|든지|던지|고르는 것은 '든지'예요.
+    어제는 얼마나 춥○ 손이 꽁꽁 얼었다.|던지|든지|지난 일을 떠올릴 때는 '던지'예요.
+    옷을 입은 ○ 물에 들어갔다.|채|체|그 상태 그대로라는 뜻은 '채'예요.
+    알면서도 모르는 ○했다.|체|채|그런 척하는 것은 '체하다'예요.
+    눈에 잘 ○ 색으로 칠했다.|띄는|띠는|눈에 보이는 것은 '띄다'예요.
+    얼굴에 미소를 ○ 인사했다.|띠고|띄고|표정을 나타내는 것은 '띠다'예요.
+    할머니께서 김치를 ○.|담그셨다|담구셨다|기본 모양은 '담그다'예요.
+    문을 꼭 ○ 나갔다.|잠그고|잠구고|기본 모양은 '잠그다'예요.
+    소문이 ○ 퍼졌다.|금세|금새|'금시에'가 줄면 '금세'예요.
+    저녁을 먹고 ○를 도왔다.|설거지|설겆이|'설거지'로 적어요.
+    물건을 ○ 다루면 안 된다.|함부로|함부러|'함부로'로 적어요.
+    이 문제는 ○ 풀어야 할까?|어떻게|어떡해|방법을 물을 때는 '어떻게'예요.
+    준비물을 안 가져왔네. 나 ○.|어떡해|어떻게|'어떻게 해'가 줄면 '어떡해'예요.
+    ○ 넘어질 뻔했다.|하마터면|하마트면|'하마터면'으로 적어요.
+    ○ 오늘은 쉬기로 했다.|아무튼|아뭏든|'아무튼'으로 적어요.
+    늦었지만 ○ 다 왔다.|어쨌든|어쨋든|'어찌했든'이 줄면 '어쨌든'이에요.
+    그런 말을 들으니 참 ○.|어이없다|어의없다|'어이없다'로 적어요.
+    처음 보는 ○ 물건이었다.|희한한|희안한|'희한하다'로 적어요.
+    사진의 ○이 흐릿하다.|초점|촛점|'초점'으로 적어요.
+    일한 ○를 받았다.|대가|댓가|'대가'로 적어요.
+    방이 생각보다 ○.|널찍하다|넓직하다|'널찍하다'로 적어요.
+    감자튀김이 ○.|짭짤하다|짭잘하다|'짭짤하다'로 적어요.
+    손을 씻지 않으면 병에 걸리기 ○.|쉽다|싶다|어렵지 않은 것은 '쉽다'예요.
+    나도 함께 가고 ○.|싶다|쉽다|바라는 마음은 '싶다'예요.
+    우리 집에서 형이 ○이다.|맏이|마지|소리는 [마지]지만 '맏이'로 적어요.
+    형의 말을 듣고 ○ 이유를 알았다.|비로소|비로서|'비로소'로 적어요.
+  `),
+};
+// 내는 차례. SPELL의 묶음을 섞는다
+
+return {SPELL};
+})();
+const M_mixcalc = (() => {
+// 혼합 계산. 2026-12-22에 만든 '혼합 계산 30문제'의 문제 만들기 부분을 그대로 옮겼다.
+const TP=[
+ ["n+n-n","n-n+n","n-n-n","n+n-n+n","n-n+n-n"],
+ ["n*d/d","n/d*d","n/d/d","d*n/d","n/d*n"],
+ ["n+n*d","n-n/d","n*d-n/d","n+n/d-n","n-d*d+n","n/d+n*d-n","n+d*d-n/d"],
+ ["(n+n)*d","n-(n+n)","n/(d*d)","(n-n)/d+n","n-(n+n)/d","n+d*(n-n)","n/(n-n)+n","n-d*(d+d)","(n-d)*d-n"],
+ ["{n-(n+n)}*d","{n-(n-n)}/d","{n-d*(d+d)}*d","d*{n-(n-n)}+n","n+{n-(d+d)*d}/d","n-{n-(n+d)}*d","n/{n-(n+d)}+n","{n+d*(n-n)}/d-d"]];
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const calc=(a,o,b)=>o=="+"?a+b:o=="-"?a-b:o=="*"?a*b:a/b;
+const tok=s=>s.match(/\d+|./g);
+// 다음에 계산할 곳: 가장 안쪽 괄호 → 곱셈·나눗셈 → 덧셈·뺄셈, 왼쪽부터
+function step(t){let r=t.findIndex(x=>x==")"||x=="}"),l=-1;if(r<0)r=t.length;else for(l=r;t[l]!="("&&t[l]!="{";)l--;
+ let k=-1;for(let i=l+1;i<r;i++)if(/^[*/]$/.test(t[i])){k=i;break}
+ if(k<0)for(let i=l+1;i<r;i++)if(/^[+-]$/.test(t[i])){k=i;break}
+ const a=+t[k-1],b=+t[k+1],v=calc(a,t[k],b),n=[...t];n.splice(k-1,3,String(v));
+ if(l>=0&&r-l==4)n.splice(l,3,String(v));
+ return{k,a,o:t[k],b,v,n}}
+function solve(s){let t=tok(s),out=[];while(t.length>1){const x=step(t);out.push({t,k:x.k,...x});t=x.n}return{v:+t[0],out}}
+const flat=s=>s.replace(/[(){}]/g,"");
+const left=s=>{const t=tok(flat(s));let v=+t[0];for(let i=1;i<t.length;i+=2)v=calc(v,t[i],+t[i+1]);return v};
+// 괄호 한 쌍을 뺀 식들: 답이 같으면 필요 없는 괄호
+function without(s){const t=tok(s),st=[],o=[];t.forEach((c,i)=>{if(c=="("||c=="{")st.push(i);else if(c==")"||c=="}"){const l=st.pop();o.push(t.filter((_,j)=>j!=l&&j!=i).join(""))}});return o}
+function good(s,l){const r=solve(s);
+ for(const x of r.out){if(!Number.isInteger(x.v)||x.v<1||x.v>999)return 0;if(/[*/]/.test(x.o)&&(x.a<2||x.b<2))return 0;if(x.o=="/"&&x.b>30)return 0;if(x.o=="*"&&Math.min(x.a,x.b)>12)return 0}
+ if(l==2&&left(s)==r.v)return 0;
+ if(l>2&&without(s).some(w=>solve(w).v==r.v))return 0;
+ return r.v}
+function make(l){const p=TP[l][R(0,TP[l].length-1)];for(;;){const s=p.replace(/[nd]/g,c=>c=="d"?R(2,9):R(10,l==4?90:80)),v=good(s,l);if(v)return{s,v,l}}}
+const show=s=>s.replace(/([+*/-])/g," $1 ").replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−");
+
+const LEVELS = ['더하기·빼기', '곱하기·나누기', '네 가지 섞기', '소괄호 ( )', '중괄호 { }'];
+function mixQ(l) {
+  const { s, v } = make(l), { out } = solve(s), line = ({ t, k }) => `${show(t.slice(0, k - 1).join(''))}[u]${show(t.slice(k - 1, k + 2).join(''))}[/u]${show(t.slice(k + 2).join(''))}`;
+  return { s, v, text: show(s).trim(), lines: [...out.map(line), `= ${v}`], noBracket: solve(flat(s)).v, leftOnly: left(s), bracket: /[({]/.test(s) };
+}
+
+return {LEVELS, mixQ};
+})();
+const M_more = (() => {
+const { TYPES, STEPS: S1 } = M_math;
+const { SPELL } = M_spell;
+const { mixQ, LEVELS } = M_mixcalc;// 유치원, 2학년, 4학년, 5학년 문제. 1학년 셈은 math.js 그대로 쓴다. 모두 순수 계산이다(tests/test_more.mjs가 검사).
+// num: 답을 숫자판으로 쓴다. p 안의 □가 빈칸, {a/b}는 분수, in은 num·dec·frac. pick: 보기에서 고른다.
+
+
+
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[R(0, a.length - 1)];
+const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = R(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+const num = (p, ans, help, o = {}) => ({ v: 'num', p: p.includes('□') ? p : p + ' = □', ans: String(ans), help, in: 'num', ...o });
+/* 분수: [분자, 분모] */
+const fr = (n, d) => `{${n}/${d}}`, mx = (w, n, d) => `{${w} ${n}/${d}}`;
+const show = ([n, d], low = true) => { const g = low ? gcd(n, d) : 1; n /= g; d /= g; return d === 1 ? String(n) : n > d ? `{${Math.floor(n / d)} ${n % d}/${d}}` : `{${n}/${d}}`; };
+const frac = (p, f, help, o = {}) => ({ v: 'num', p: p + ' = □', f, ans: show(f, !o.keep), help, in: 'frac', ...o });
+/* 소수: 정수로 계산하고 자리만 옮긴다 */
+const dec = (n, k) => { const s = String(n).padStart(k + 1, '0'); return (s.slice(0, -k) + '.' + s.slice(-k)).replace(/\.?0+$/, ''); };
+// 숫자 뒤 조사를 읽는 소리에 맞춘다: 2을 -> 2를, 3로 -> 3으로
+const JO = { 을: '를', 를: '를', 이: '가', 가: '가', 은: '는', 는: '는', 과: '와', 와: '와' }, JB = { 을: '을', 를: '을', 이: '이', 가: '이', 은: '은', 는: '은', 과: '과', 와: '과' };
+const josa = t => t.replace(/(\d)(\/\d+\})?(이에요|예요|으로|로|을|를|이|가|은|는|과|와)(?=도?(?:[\s,.]|$))/g, (m, d, f, x) => {
+  const open = '2459'.includes(d); let y;
+  if (x === '이에요' || x === '예요') y = open ? '예요' : '이에요'; else if (x === '으로' || x === '로') y = '036'.includes(d) ? '으로' : '로'; else y = (open ? JO : JB)[x];
+  return d + (f || '') + y;
+});
+
+const T2 = {
+  e1: ['두 자리 수 + 한 자리 수 (받아올림)', () => { const u = R(2, 9), b = R(11 - u, 9), a = R(1, 8) * 10 + u; return num(`${a} + ${b}`, a + b, `${a}에 ${10 - u}을 먼저 더하면 ${a + 10 - u}, 남은 ${b - 10 + u}을 더해요.`); }],
+  e2: ['두 자리 수끼리 더하기 (받아올림)', () => { const u = R(1, 9), x = R(10 - u, 9), a = R(1, 8), b = R(1, 9 - a); const p = a * 10 + u, q = b * 10 + x; return num(`${p} + ${q}`, p + q, `낱개는 ${u} + ${x} = ${u + x}, 십은 ${a}0 + ${b}0 = ${a + b}0이에요.`); }],
+  e3: ['합이 100이 넘는 더하기', () => { const a = R(3, 9), b = R(10 - a, 9), u = R(0, 9), x = R(0, 9), p = a * 10 + u, q = b * 10 + x; return num(`${p} + ${q}`, p + q, `낱개는 ${u} + ${x} = ${u + x}, 십은 ${a}0 + ${b}0 = ${(a + b) * 10}이에요.`); }],
+  f1: ['두 자리 수 - 한 자리 수 (받아내림)', () => { const u = R(0, 8), b = R(u + 1, 9), a = R(2, 9) * 10 + u; return num(`${a} − ${b}`, a - b, u ? `${a}에서 ${u}을 먼저 빼면 ${a - u}, 남은 ${b - u}을 빼요.` : `십 하나를 헐어서 10 − ${b} = ${10 - b}을 먼저 해요.`); }],
+  f2: ['두 자리 수끼리 빼기 (받아내림)', () => { const u = R(0, 8), x = R(u + 1, 9), a = R(3, 9), b = R(1, a - 2), p = a * 10 + u, q = b * 10 + x; return num(`${p} − ${q}`, p - q, `십 하나를 헐어서 낱개는 ${10 + u} − ${x} = ${10 + u - x}, 십은 ${a - 1}0 − ${b}0 = ${a - 1 - b}0이에요.`); }],
+  x1: ['□가 있는 더하기', () => { const a = R(12, 69), b = R(11, 90 - a + 9), k = R(0, 1); return num(k ? `${a} + □ = ${a + b}` : `□ + ${a} = ${a + b}`, b, `${a + b} − ${a}를 해 보세요.`); }],
+  x2: ['□가 있는 빼기', () => { const a = R(31, 99), b = R(11, a - 11), k = R(0, 1); return k ? num(`${a} − □ = ${a - b}`, b, `${a} − ${a - b}를 해 보세요.`) : num(`□ − ${b} = ${a - b}`, a, `${a - b} + ${b}를 해 보세요.`); }],
+  y3: ['세 수의 더하기와 빼기', () => { for (;;) { const a = R(21, 79), b = R(11, 39), c = R(11, 39), o = R(0, 1); const m = o ? a + b : a - b, r = o ? m - c : m + c; if (m > 0 && m < 100 && r > 0 && r < 100) return num(o ? `${a} + ${b} − ${c}` : `${a} − ${b} + ${c}`, r, `앞에서부터 해요. ${a} ${o ? '+' : '−'} ${b} = ${m}`); } }],
+  ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9].map(n => ['g_' + n, [`${n}단`, () => { const b = R(1, 9), k = R(0, 3); const h = b === 1 ? `${n}이 한 번 있어요.` : `${n} × ${b - 1} = ${n * (b - 1)}에서 ${n}만큼 더 가요.`; return k ? num(`${n} × ${b}`, n * b, h) : num(`${n} × □ = ${n * b}`, b, `${n}단을 차례로 외워 보세요. ${Array.from({ length: Math.min(b, 4) }, (_, i) => n * (i + 1)).join(', ')} …`); }]])),
+};
+const T4 = {
+  h1: ['세 자리 수 × 두 자리 수', () => { const a = R(102, 989), t = R(1, 8), u = R(1, 9), b = t * 10 + u; return num(`${a} × ${b}`, a * b, `${a} × ${t}0 = ${a * t * 10}, ${a} × ${u} = ${a * u}. 두 수를 더해요.`); }],
+  h2: ['몇백몇십 × 몇십', () => { const a = R(11, 89) * 10, b = R(2, 9) * 10; return num(`${a} × ${b}`, a * b, `${a / 10} × ${b / 10} = ${a * b / 100}에 0을 두 개 붙여요.`); }],
+  i1: ['두 자리 수로 나누기 (몫)', () => { const d = R(12, 49), q = R(3, Math.min(29, Math.floor(999 / d))), n = d * q; return num(`${n} ÷ ${d}`, q, q > 10 ? `${d} × 10 = ${d * 10}이에요. 남은 ${n - d * 10} 안에 ${d}이 몇 번 더 들어갈까요?` : `${d} × ${q - 1} = ${d * (q - 1)}보다 ${d}만큼 더 커요.`); }],
+  i2: ['두 자리 수로 나누기 (나머지)', () => { const d = R(12, 49), q = R(3, Math.min(24, Math.floor(950 / d))), r = R(1, d - 1), n = d * q + r; return R(0, 1) ? num(`${n} ÷ ${d} = ${q} … □`, r, `${d} × ${q} = ${d * q}예요. ${n}에서 빼 보세요.`) : num(`${n} ÷ ${d} = □ … ${r}`, q, `${n} − ${r} = ${n - r}, 이것을 ${d}로 나눠요.`); }],
+  j1: ['분모가 같은 분수 더하기', () => { const d = R(4, 12), a = R(1, d - 1), b = R(1, d - 1); return frac(`${fr(a, d)} + ${fr(b, d)}`, [a + b, d], `분모는 그대로 두고 분자끼리 더해요. ${a} + ${b} = ${a + b}`); }],
+  j2: ['분모가 같은 분수 빼기', () => { const d = R(4, 12), a = R(2, d - 1), b = R(1, a - 1); return frac(`${fr(a, d)} − ${fr(b, d)}`, [a - b, d], `분모는 그대로 두고 분자끼리 빼요. ${a} − ${b} = ${a - b}`); }],
+  j3: ['자연수에서 분수 빼기', () => { const w = R(1, 5), d = R(3, 10), b = R(1, d - 1); return frac(`${w} − ${fr(b, d)}`, [w * d - b, d], `${w}은 ${fr(w * d, d)}와 같아요. 분자끼리 빼요.`); }],
+  j4: ['대분수 더하기와 빼기', () => { const d = R(4, 10), w = R(2, 5), x = R(1, w - 1), a = R(1, d - 1), b = R(1, d - 1), o = R(0, 1), A = w * d + a, B = x * d + b; return frac(`${mx(w, a, d)} ${o ? '+' : '−'} ${mx(x, b, d)}`, [o ? A + B : A - B, d], `가분수로 바꾸면 ${fr(A, d)} ${o ? '+' : '−'} ${fr(B, d)}`); }],
+  k1: ['소수 더하기', () => { const k = R(1, 2), m = 10 ** k, a = R(m / 5, 9 * m) | 1, b = R(m / 5, 9 * m); return num(`${dec(a, k)} + ${dec(b, k)}`, dec(a + b, k), '소수점 자리를 맞춰서 더해요.', { in: 'dec' }); }],
+  k2: ['소수 빼기', () => { const k = R(1, 2), m = 10 ** k, b = R(m / 5, 7 * m), a = b + R(m / 5, 2 * m); return num(`${dec(a, k)} − ${dec(b, k)}`, dec(a - b, k), '소수점 자리를 맞춰서 빼요.', { in: 'dec' }); }],
+  l1: ['삼각형의 각', () => { const a = R(5, 22) * 5, b = R(4, Math.floor((165 - a) / 5)) * 5; return num(`삼각형의 세 각: ${a}°, ${b}°, □°`, 180 - a - b, `삼각형의 세 각을 더하면 180°예요. ${a} + ${b} = ${a + b}`); }],
+  l2: ['사각형의 각', () => { for (;;) { const a = R(10, 26) * 5, b = R(10, 26) * 5, c = R(10, 26) * 5, x = 360 - a - b - c; if (x >= 40 && x <= 160) return num(`사각형의 네 각: ${a}°, ${b}°, ${c}°, □°`, x, `사각형의 네 각을 더하면 360°예요. ${a} + ${b} + ${c} = ${a + b + c}`); } }],
+  n1: ['큰 수 알기', () => { const a = R(1, 9), b = R(1, 9), c = R(0, 9), d = R(1, 9); return num(`10000이 ${a}개, 1000이 ${b}개, ${c ? `100이 ${c}개, ` : ''}10이 ${d}개인 수는 □`, a * 10000 + b * 1000 + c * 100 + d * 10, `만, 천, 백, 십, 일의 자리에 차례로 써요. 없는 자리에는 0을 써요.`); }],
+  n2: ['10배, 100배', () => { const a = R(12, 999), k = pick([10, 100, 1000]), o = R(0, 1); return o ? num(`${a}의 ${k}배는 □`, a * k, `0을 ${String(k).length - 1}개 붙여요.`) : num(`${a * k}의 {1/${k}}은 □`, a, `0을 ${String(k).length - 1}개 떼어요.`); }],
+};
+// 모두 고르기: opts에서 all에 든 수를 전부 누른다
+const divs = n => Array.from({ length: n }, (_, i) => i + 1).filter(d => n % d === 0);
+function setQ(p, all, hi, help) {
+  const s = new Set(all), pool = mix(Array.from({ length: hi }, (_, i) => i + 1).filter(x => !s.has(x)));
+  while (s.size < Math.max(12, all.length + 4) && pool.length) s.add(pool.pop());
+  return { v: 'set', p, opts: [...s].sort((a, b) => a - b), all, help, s: `${p.replace(/[을를] 모두 골라요/, '')}: ${all.join(', ')}` };
+}
+const TM = {
+  ...Object.fromEntries(LEVELS.map((name, l) => ['z' + l, [name, () => { const q = mixQ(l); return num(q.text, q.v, `밑줄 친 곳부터 계산해요. ${q.lines[0]}`, { lines: q.lines, slip: [q.bracket ? q.noBracket : null, q.leftOnly] }); }]])),
+  q0: ['약수 모두 구하기', () => { let n; do n = R(6, 60); while (divs(n).length < 3); return setQ(`${n}의 약수를 모두 골라요`, divs(n), n, `1부터 차례로 ${n}을 나눠 보세요. 1 × ${n}, ${divs(n)[1]} × ${n / divs(n)[1]}처럼 둘씩 짝이 돼요.`); }],
+  q1: ['공약수 모두 구하기', () => { for (;;) { const g = R(2, 12), a = R(1, 7), b = R(2, 8), x = a * g, y = b * g; if (a !== b && gcd(a, b) === 1 && x >= 6 && y <= 60 && y >= 6) return setQ(`${x}과 ${y}의 공약수를 모두 골라요`, divs(g), Math.min(x, y), `${Math.min(x, y)}의 약수는 ${divs(Math.min(x, y)).join(', ')}이에요. 이 가운데 ${Math.max(x, y)}도 나누어떨어지게 하는 수를 찾아요.`); } }],
+  q4: ['공배수 찾기', () => { for (;;) { const a = R(2, 12), b = R(2, 12), l = a * b / gcd(a, b); if (a === b || l > 40 || l < 8 || l === Math.max(a, b) && R(0, 2)) continue; const all = [1, 2, 3].map(k => l * k), s = new Set(all); while (s.size < 12) s.add(R(0, 1) ? a * R(1, Math.floor(l * 3 / a)) : R(0, 2) ? b * R(1, Math.floor(l * 3 / b)) : R(2, l * 3)); for (const x of s) if (x % l === 0 && !all.includes(x)) s.delete(x); return { v: 'set', p: `${a}과 ${b}의 공배수를 모두 골라요`, opts: [...s].sort((x, y) => x - y), all, help: `${Math.max(a, b)}의 배수 가운데 ${Math.min(a, b)}으로도 나누어떨어지는 수를 찾아요.`, s: `${a}과 ${b}의 공배수: ${all.join(', ')}` }; } }],
+};
+const T5 = {
+  q2: ['최대공약수', () => { for (;;) { const g = R(2, 12), a = R(2, 7), b = R(2, 7); if (a !== b && gcd(a, b) === 1) return num(`${a * g}과 ${b * g}의 최대공약수는 □`, g, '두 수를 모두 나누어떨어지게 하는 수 가운데 가장 큰 수예요.'); } }],
+  q3: ['최소공배수', () => { for (;;) { const a = R(3, 20), b = R(3, 20), l = a * b / gcd(a, b); if (a !== b && l <= 120) return num(`${a}과 ${b}의 최소공배수는 □`, l, `${Math.max(a, b)}의 배수를 차례로 써요. ${[1, 2, 3].map(i => Math.max(a, b) * i).join(', ')} … 처음으로 ${Math.min(a, b)}의 배수도 되는 수예요.`); } }],
+  r1: ['약분하기 (기약분수)', () => { for (;;) { const d = R(2, 12), n = R(1, d - 1), k = R(2, 6); if (gcd(n, d) === 1) return frac(`기약분수로 나타내기: ${fr(n * k, d * k)}`, [n, d], `분자와 분모를 ${gcd(n * k, d * k)}으로 나눠요.`, { low: true }); } }],
+  r2: ['크기가 같은 분수', () => { for (;;) { const d = R(2, 9), n = R(1, d - 1), k = R(2, 8); if (gcd(n, d) === 1) return R(0, 1) ? num(`${fr(n, d)} = {□/${d * k}}`, n * k, `분모가 ${d}에서 ${d * k}로 ${k}배가 됐어요. 분자도 ${k}배 해요.`) : num(`{${n * k}/□} = ${fr(n, d)}`, d * k, `분자가 ${k}배가 됐어요. 분모도 ${k}배 해요.`); } }],
+  ...Object.fromEntries([['s_a', '분모가 다른 분수 더하기', 1], ['s_m', '분모가 다른 분수 빼기', 0]].map(([k, name, o]) => [k, [name, () => { for (;;) { const c = R(2, 10), d = R(2, 10), a = R(1, c - 1), b = R(1, d - 1), l = c * d / gcd(c, d); if (c === d || gcd(a, c) > 1 || gcd(b, d) > 1 || l > 60) continue; const A = a * l / c, B = b * l / d; if (!o && A <= B) continue; return frac(`${fr(a, c)} ${o ? '+' : '−'} ${fr(b, d)}`, [o ? A + B : A - B, l], `통분하면 ${fr(A, l)} ${o ? '+' : '−'} ${fr(B, l)}`); } }]])),
+  u1: ['분수의 곱셈', () => { const c = R(2, 9), a = R(1, c - 1), k = R(0, 1); if (k) { const n = R(2, 12); return frac(`${fr(a, c)} × ${n}`, [a * n, c], `분자에 ${n}을 곱해요. ${a} × ${n} = ${a * n}`); } const d = R(2, 9), b = R(1, d - 1); return frac(`${fr(a, c)} × ${fr(b, d)}`, [a * b, c * d], `분자는 분자끼리, 분모는 분모끼리 곱해요. ${fr(a * b, c * d)}`); }],
+  u2: ['소수의 곱셈', () => { const a = R(2, 99), k = R(0, 1), b = k ? R(2, 9) : R(2, 49); return k ? num(`${dec(a, 1)} × ${b}`, dec(a * b, 1), `${a} × ${b} = ${a * b}, 소수점 아래는 한 자리예요.`, { in: 'dec' }) : num(`${dec(a, 1)} × ${dec(b, 1)}`, dec(a * b, 2), `${a} × ${b} = ${a * b}, 소수점 아래는 두 자리예요.`, { in: 'dec' }); }],
+};
+
+/* ---------- 유치원 ---------- */
+const PICS = '사과🍎 바나나🍌 포도🍇 딸기🍓 수박🍉 당근🥕 옥수수🌽 버섯🍄 빵🍞 우유🥛 달걀🥚 토끼🐰 곰🐻 고양이🐱 강아지🐶 돼지🐷 소🐮 호랑이🐯 사자🦁 원숭이🐵 개구리🐸 병아리🐤 펭귄🐧 코끼리🐘 기린🦒 거북🐢 물고기🐟 나비🦋 꿀벌🐝 뱀🐍 꽃🌸 나무🌳 달🌙 별⭐ 무지개🌈 우산☔ 자동차🚗 버스🚌 기차🚂 비행기✈️ 자전거🚲 집🏠 학교🏫 시계⏰ 책📖 연필✏️ 가방🎒 모자🧢 신발👟 공⚽ 눈사람⛄ 열쇠🔑 피아노🎹 귀👂 손✋ 코👃 양말🧦 바지👖'.split(' ').map(x => { const m = x.match(/^([가-힣]+)(.+)$/); return [m[1], m[2]]; });
+const NUMS = ['영', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+const COUNT = '🍎🍓🐟🌸⭐🎈🍪🐤🚗🐢🦋🍄'.match(/./gu);
+const SYL = [...'거너더러머버서어저그느드르므브스으즈가나다라마바사아자차카타파하고노도로모보소오조초구누두루무부수우주'];
+const pk = (say, opts, ans, o = {}) => ({ v: 'pick', say, p: o.p ?? say, opts, ans: opts.indexOf(ans), ...o });
+const near = (n, lo, hi, c = 4) => { const s = new Set([n]); while (s.size < c) s.add(R(Math.max(lo, n - 3), Math.min(hi, n + 3))); return [...s].sort((a, b) => a - b); };
+const others = (all, x, n) => mix([x, ...mix(all.filter(y => y !== x)).slice(0, n - 1)]);
+const cnt = (lo, hi) => () => { const n = R(lo, hi), e = pick(COUNT); return pk('모두 몇 개일까요?', near(n, 1, Math.max(hi, 5)), n, { pics: [[e, n]], key: e + n, help: '손가락으로 하나씩 짚으며 세어 보세요.' }); };
+const TK = {
+  ka: ['그림에 맞는 낱말', () => { const [w, e] = pick(PICS); return pk('그림에 맞는 낱말은 무엇일까요?', others(PICS.map(x => x[0]), w, 3), w, { big: e, key: 'a' + w, help: `천천히 말해 보세요. ${[...w].join(' - ')}`, s: `${e} ${w}` }); }],
+  kb: ['듣고 그림 고르기', () => { const [w, e] = pick(PICS); return pk(`${w}. ${w}, 어디 있을까요?`, others(PICS.map(x => x[1]), e, 4), e, { p: '잘 듣고 그림을 골라요', emoji: 1, ear: w, key: 'b' + w, help: `'${w}'${(w.charCodeAt(w.length - 1) - 0xac00) % 28 ? '을' : '를'} 찾아요.`, s: `${w} ${e}` }); }],
+  kc: ['듣고 글자 고르기', () => { const w = pick(SYL); return pk(`${w}. ${w}`, others(SYL, w, 4), w, { p: '잘 듣고 글자를 골라요', ear: w, key: 'c' + w, help: `'${w}' 소리가 나는 글자예요.`, s: `글자 ${w}` }); }],
+  kd: ['첫 글자 찾기', () => { const [w, e] = pick(PICS.filter(x => x[0].length > 1)); return pk(`${w}. 첫 글자는 무엇일까요?`, others([...new Set(PICS.map(x => x[0][0]))], w[0], 3), w[0], { p: '○' + w.slice(1), big: e, key: 'd' + w, help: `천천히 말해 보세요. ${[...w].join(' - ')}`, s: `${w}의 첫 글자 ${w[0]}` }); }],
+  na: ['5까지 세기', cnt(1, 5)], nb: ['10까지 세기', cnt(6, 10)],
+  nc: ['20까지 세기', () => { const n = R(11, 20), e = pick(COUNT); return pk('모두 몇 개일까요?', near(n, 10, 20), n, { pics: [[e, 10], [e, n - 10]], key: 'c' + e + n, help: '한 묶음이 10개예요. 10부터 이어서 세어요.' }); }],
+  nd: ['많은 쪽 찾기', () => { const e = pick(COUNT), a = R(1, 10); let b = R(1, 10); while (b === a) b = R(1, 10); const m = R(0, 1); return { v: 'pick', say: m ? '더 많은 쪽은 어디일까요?' : '더 적은 쪽은 어디일까요?', p: m ? '더 많은 쪽을 골라요' : '더 적은 쪽을 골라요', opts: [[e, a], [e, b]], ans: (a > b) === !!m ? 0 : 1, key: 'd' + e + a + '.' + b + m, help: '하나씩 짝을 지어 보세요.', s: `${a}개와 ${b}개 중 ${m ? '많은' : '적은'} 쪽 ${m ? Math.max(a, b) : Math.min(a, b)}개` }; }],
+  ne: ['빠진 수 찾기', () => { const hi = pick([10, 20]), a = R(1, hi - 3), k = R(0, 3), n = a + k; return pk('빠진 수는 무엇일까요?', near(n, 1, 20), n, { p: [0, 1, 2, 3].map(i => (i === k ? '○' : a + i)).join('  '), key: 'e' + a + '.' + k, help: '앞에서부터 차례로 세어 보세요.', s: `${[0, 1, 2, 3].map(i => (i === k ? `[${n}]` : a + i)).join(', ')}` }); }],
+  nf: ['모두 더하면', () => { const t = R(2, 9), a = R(1, t - 1), e = pick(COUNT); return pk('모두 합하면 몇 개일까요?', near(t, 1, 10), t, { pics: [[e, a], [e, t - a]], plus: '+', key: 'f' + e + a + '.' + t, help: `${a}개에서 이어서 세어 보세요.`, s: `${a} + ${t - a} = [${t}]` }); }],
+  ng: ['남은 것은', () => { const t = R(2, 9), b = R(1, t - 1), e = pick(COUNT); return pk(`${NUMS[b] === '하나' ? '한' : { 둘: '두', 셋: '세', 넷: '네' }[NUMS[b]] || NUMS[b]} 개를 빼면 몇 개가 남을까요?`, near(t - b, 1, 9), t - b, { pics: [[e, t, b]], key: 'g' + e + t + '.' + b, help: '지워지지 않은 것만 세어요.', s: `${t} − ${b} = [${t - b}]` }); }],
+};
+/* ---------- 맞춤법 ---------- */
+const TS = Object.fromEntries(Object.entries({ sa: '돼·되, 안·않', sb: '뜻이 다른 비슷한 말', sc: '틀리기 쉬운 낱말', sd: '어려운 맞춤법' }).map(([k, name]) => [k, [name, () => { const [p, a, b, why] = pick(SPELL[k]); return { v: 'pick', p, opts: mix([a, b]), get ans() { return this.opts.indexOf(a); }, key: p + a, help: why, s: p.replace(/○/g, `[${a}]`), word: 1 }; }]]));
+
+for (const [t, [name, gen]] of Object.entries({ ...T2, ...TM, ...T4, ...T5, ...TK, ...TS })) TYPES[t] = { name, gen: () => { const q = { ...gen() }; q.k = q.key || q.p; delete q.key; if (q.v !== 'pick') { q.p = josa(q.p); q.help = josa(q.help); } q.s ??= q.v === 'num' ? q.p.replace('□', `[${q.ans}]`) : `${q.p} ${q.opts[q.ans]}`; q.s = josa(q.s); return q; } };
+
+const st = (id, term, title, sub, types) => ({ id, term, title, sub, types });
+const S2 = [
+  st('n1', '더하기와 빼기', '받아올림 더하기', '28 + 5,  48 + 27', ['e1', 'e2']), st('n2', '더하기와 빼기', '받아내림 빼기', '32 - 7,  52 - 27', ['f1', 'f2']),
+  st('n3', '더하기와 빼기', '100이 넘는 더하기', '76 + 58', ['e3']), st('n4', '더하기와 빼기', '세 수 계산', '45 + 27 - 18', ['y3']), st('n5', '더하기와 빼기', '□ 찾기', '27 + □ = 52', ['x1', 'x2']),
+  st('n6', '구구단', '2단과 5단', '', ['g_2', 'g_5']), st('n7', '구구단', '3단과 6단', '', ['g_3', 'g_6']), st('n8', '구구단', '4단과 8단', '', ['g_4', 'g_8']), st('n9', '구구단', '7단과 9단', '', ['g_7', 'g_9']),
+  st('n10', '구구단', '구구단 섞어서', '2단부터 9단까지', [2, 3, 4, 5, 6, 7, 8, 9].map(n => 'g_' + n)), st('n11', '모두', '골고루 섞어서', '여러 가지 계산', ['e1', 'e2', 'f1', 'f2', 'e3', 'y3', 'x1', 'g_3', 'g_4', 'g_6', 'g_7', 'g_8', 'g_9'])];
+const MIX = LEVELS.map((t, l) => st('z' + (l + 1), '섞인 계산', t, ['25 − 8 + 13', '48 ÷ 6 × 3', '20 + 6 × 4', '(14 + 7) × 3', '{30 − (4 + 8)} ÷ 3'][l], ['z' + l]));
+MIX.push({ ...st('z6', '섞인 계산', '섞어서 풀기', '쉬운 것부터 { }까지', ['z0', 'z1', 'z2', 'z3', 'z4']), plan: [0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4].map(l => 'z' + l) });
+const DIV = [st('y1', '약수와 배수', '약수 구하기', '12의 약수를 모두', ['q0']), st('y2', '약수와 배수', '공약수 구하기', '12와 18의 공약수', ['q1']), st('y3', '약수와 배수', '최대공약수', '공약수 가운데 가장 큰 수', ['q2']), st('y4', '약수와 배수', '공배수 찾기', '4와 6의 공배수', ['q4']), st('y5', '약수와 배수', '최소공배수', '공배수 가운데 가장 작은 수', ['q3']), st('y6', '약수와 배수', '약수와 배수 섞어서', '모두 섞어서', ['q0', 'q1', 'q2', 'q3', 'q4'])];
+const S4 = [
+  ...MIX, ...DIV,
+  st('p1', '4학년 1학기', '큰 수', '만, 10배와 100배', ['n1', 'n2']), st('p2', '4학년 1학기', '큰 곱셈', '324 × 56', ['h1', 'h2']), st('p3', '4학년 1학기', '두 자리 수로 나누기', '384 ÷ 24', ['i1', 'i2']), st('p4', '4학년 1학기', '각도', '삼각형과 사각형', ['l1', 'l2']),
+  st('p5', '4학년 2학기', '분수 더하기와 빼기', '분모가 같아요', ['j1', 'j2', 'j3']), st('p6', '4학년 2학기', '대분수 더하기와 빼기', '2와 3/5 같은 수', ['j4']), st('p7', '4학년 2학기', '소수 더하기와 빼기', '3.7 + 1.58', ['k1', 'k2']), st('p8', '모두', '골고루 섞어서', '4학년 전체', ['z3', 'z4', 'q2', 'q3', 'h1', 'i1', 'i2', 'j1', 'j2', 'j3', 'j4', 'k1', 'k2', 'l1', 'n1', 'n2'])];
+const S5 = [
+  ...MIX, ...DIV, st('q3', '5학년 1학기', '약분과 통분', '크기가 같은 분수', ['r1', 'r2']), st('q4', '5학년 1학기', '분모가 다른 분수', '더하기와 빼기', ['s_a', 's_m']),
+  st('q5', '5학년 2학기', '분수의 곱셈', '', ['u1']), st('q6', '5학년 2학기', '소수의 곱셈', '', ['u2']), st('q7', '모두', '골고루 섞어서', '5학년 전체', ['z3', 'z4', 'q1', 'q2', 'q3', 'r1', 'r2', 's_a', 's_m', 'u1', 'u2'])];
+const SK = [st('w1', '쉬워요', '하나부터 다섯', '그림 세기', ['na']), st('w2', '쉬워요', '어느 쪽이 많을까', '많고 적음', ['nd']), st('w3', '쉬워요', '여섯부터 열', '그림 세기', ['nb']), st('w4', '조금 어려워요', '빠진 수 찾기', '차례로 세기', ['ne']), st('w5', '조금 어려워요', '열보다 많이', '20까지 세기', ['nc']), st('w6', '조금 어려워요', '더하면 몇 개', '그림 더하기', ['nf']), st('w7', '조금 어려워요', '남은 것은', '그림 빼기', ['ng']), st('w8', '모두', '골고루 섞어서', '수 놀이 전부', ['na', 'nb', 'nc', 'nd', 'ne', 'nf', 'ng'])];
+const HK = [st('v1', '쉬워요', '듣고 그림 고르기', '잘 들어 봐요', ['kb']), st('v2', '쉬워요', '듣고 글자 고르기', '가, 나, 다', ['kc']), st('v3', '조금 어려워요', '첫 글자 찾기', '사과의 첫 글자는?', ['kd']), st('v4', '조금 어려워요', '그림에 맞는 낱말', '낱말을 읽어 봐요', ['ka']), st('v5', '모두', '골고루 섞어서', '한글 놀이 전부', ['ka', 'kb', 'kc', 'kd'])];
+const H4 = [st('t1', '맞춤법', '돼·되, 안·않', '자주 헷갈려요', ['sa']), st('t2', '맞춤법', '비슷한 말', '낫다·낳다, 붙이다·부치다', ['sb']), st('t3', '맞춤법', '틀리기 쉬운 낱말', '며칠, 깨끗이', ['sc']), st('t4', '맞춤법', '어려운 맞춤법', '웬·왠, 로서·로써', ['sd']), st('t5', '모두', '골고루 섞어서', '맞춤법 전부', ['sa', 'sb', 'sc', 'sd'])];
+// 학년마다 할 수 있는 공부. d 받아쓰기·따라 쓰기, h 한글·맞춤법, m 수
+const GRADES = {
+  k: { name: '유치원', d: '따라 쓰기', h: '한글 놀이', m: '수 놀이', steps: { h: HK, m: SK } },
+  1: { name: '1학년', d: '받아쓰기', m: '셈하기', steps: { m: S1 } },
+  2: { name: '2학년', d: '받아쓰기', m: '셈하기', steps: { m: S2 } },
+  4: { name: '4학년', h: '맞춤법', m: '수학', steps: { h: H4, m: S4 } },
+  5: { name: '5학년', h: '맞춤법', m: '수학', steps: { h: H4, m: S5 } },
+};
+const ALL_STEPS = [...S1, ...S2, ...S4, ...S5.filter(x => !S4.includes(x)), ...SK, ...HK, ...H4];
+
+return {gcd, show, josa, PICS, GRADES, ALL_STEPS};
+})();
+const M_words = (() => {
+// 받아쓰기 기본 낱말과 문장. 고칠 때는 맞춤법과 띄어쓰기를 꼭 확인할 것.
+const words = s => s.trim().split(/\s+/);
+const lines = s => s.trim().split('\n').map(x => x.trim());
+const DECKS = [
+  { id: 'd1', title: '쉬운 낱말', sub: '받침이 없어요', items: words(`
+    나무 바다 나비 오리 아기 우유 기차 모자 바지 가지 고구마 도토리 다리미 지우개 코끼리 토끼 포도 피아노
+    치마 휴지 두부 머리 허리 어머니 아버지 토마토 사자 여우 하마 소나무 개구리 너구리 주사위 해바라기
+    이야기 무지개 비누 노래 의자 지도`) },
+  { id: 'd2', title: '받침 낱말', sub: '받침이 있어요', items: words(`
+    눈사람 학교 친구 연필 가방 책상 공책 필통 선생님 동생 가족 할머니 할아버지 거북 호랑이 강아지 고양이
+    병아리 달걀 김밥 수박 딸기 사탕 운동장 놀이터 자전거 비행기 우산 신발 장갑 양말 겨울 여름 가을 구름
+    바람 곰돌이 꿀단지`) },
+  { id: 'd3', title: '어려운 낱말', sub: '소리와 글자가 달라요', items: words(`
+    국물 입학 낙엽 꽃잎 같이 해돋이 창밖 부엌 무릎 숲속 낚시 깎다 볶음밥 떡볶이 읽다 앉다 많다 넓다 밟다
+    짧다 없다 괜찮다 싫다 끓이다 얼음 놀이 웃음 걸음 목요일 금요일 음악 악어 꽃밭 햇볕 바닷가 나뭇잎
+    빗방울 돼지 열쇠 외투`) },
+  { id: 'd4', now: true, title: '짧은 문장', sub: '한 줄을 써요', items: lines(`
+    나무가 커요.
+    나비가 날아요.
+    곰이 꿀을 먹어요.
+    아기가 웃어요.
+    비가 와요.
+    눈이 내려요.
+    친구와 놀아요.
+    손을 씻어요.
+    이를 닦아요.
+    책을 읽어요.
+    문을 닫아요.
+    의자에 앉아요.
+    하늘이 맑아요.
+    바람이 불어요.
+    꽃이 피었어요.
+    물을 마셔요.
+    밥을 먹어요.
+    그림을 그려요.
+    노래를 불러요.
+    우산을 써요.
+    신발을 신어요.
+    토끼가 뛰어요.
+    새가 노래해요.
+    강아지가 귀여워요.
+    딸기가 맛있어요.
+    학교에 가요.
+    일찍 일어나요.
+    엄마를 도와요.
+    공을 차요.
+    별이 반짝여요.
+    인사를 해요.
+    배가 고파요.
+    이불을 덮어요.
+    줄을 서요.
+    나는 곰이 좋아요.
+    정말 고마워요.
+    동생과 걸어요.
+    달이 떴어요.`) },
+  { id: 'd5', now: true, title: '긴 문장', sub: '띄어쓰기도 해 봐요', items: lines(`
+    곰돌이가 숲속에 살아요.
+    친구와 사이좋게 지내요.
+    밖에 나가서 놀고 싶어요.
+    가을에는 나뭇잎이 떨어져요.
+    할머니 댁에 놀러 갔어요.
+    우리 가족은 모두 네 명이에요.
+    책을 읽고 그림을 그렸어요.
+    눈이 와서 눈사람을 만들었어요.
+    선생님께 인사를 했어요.
+    비가 그치고 무지개가 떴어요.
+    동생이 넘어져서 울었어요.
+    친구에게 연필을 빌려주었어요.
+    아침에 일찍 일어났어요.
+    밥을 먹고 이를 닦아요.
+    차례차례 줄을 서요.
+    길을 건널 때는 손을 들어요.
+    강아지가 꼬리를 흔들어요.
+    나는 떡볶이를 좋아해요.
+    아빠와 함께 자전거를 탔어요.
+    잃어버린 우산을 찾았어요.
+    꽃밭에 나비가 날아왔어요.
+    도서관에서는 조용히 해요.
+    엄마가 맛있는 김밥을 싸 주셨어요.
+    놀이터에서 그네를 탔어요.
+    겨울이 되면 곰은 잠을 자요.
+    다람쥐가 도토리를 주워요.
+    하늘에 별이 많이 보여요.
+    깨끗하게 손을 씻었어요.
+    감기에 걸려서 병원에 갔어요.
+    생일 선물을 받아서 기뻐요.
+    아기 곰이 쿨쿨 자고 있어요.
+    운동장에서 공을 찼어요.
+    토끼는 깡충깡충 뛰어요.
+    괜찮아, 다시 하면 돼.
+    같이 놀자고 말했어요.
+    꿀은 달고 맛있어요.`) },
+  { id: 'd6', title: '어려운 받침 문장', sub: '앉다, 많다, 읽다', now: true, items: lines(`
+    의자에 바르게 앉아요.
+    운동장에 친구가 많아요.
+    큰 소리로 책을 읽어요.
+    연필이 짧아졌어요.
+    우리 교실은 넓어요.
+    물이 보글보글 끓어요.
+    나는 엄마를 닮았어요.
+    동생을 잃어버릴 뻔했어요.
+    아파서 밥을 먹기 싫어요.
+    넘어졌지만 괜찮아요.
+    지우개가 없어서 빌렸어요.
+    사과 값을 냈어요.
+    흙을 파고 씨앗을 심었어요.
+    닭이 알을 낳았어요.
+    아기 새가 둥지에 있어요.
+    하늘이 맑고 푸르러요.
+    밝은 달이 떴어요.
+    색종이를 반으로 접었어요.
+    장난감을 상자에 넣었어요.
+    창밖에 눈이 쌓였어요.
+    무릎을 굽혀 앉았어요.
+    부엌에서 맛있는 냄새가 나요.
+    낙엽을 밟으며 걸었어요.
+    감을 여덟 개 땄어요.
+    내 몫은 남겨 주세요.
+    얇은 옷을 입었어요.
+    삶은 달걀을 먹었어요.
+    굵은 나무를 안아 보았어요.
+    가방에 책을 넣고 닫았어요.
+    친구 얼굴을 떠올렸어요.
+    숙제를 끝내고 놀았어요.
+    화분을 햇볕에 두었어요.
+    빨간 단풍잎을 주웠어요.
+    모르는 것을 물어보았어요.
+    약속을 꼭 지킬게요.
+    내일 또 만나자.`) },
+];
+
+// 참쌤스쿨 1학년 2학기 급수표에서 옮긴 것(무료 교사 자료)
+DECKS.unshift({ id: 'c9', now: true, title: '참쌤 9급', sub: '문장 10개', items: lines(`
+    책을 읽다.
+    얼굴을 씻다.
+    밥을 먹다.
+    그림을 그리다.
+    이를 닦다.
+    공을 차다.
+    낮잠을 자다.
+    시소를 타다.
+    달리기를 하다.
+    선물을 주다.`) }, { id: 'c10', now: true, title: '참쌤 10급', sub: '문장 10개', items: lines(`
+    어! 옆집 아저씨네.
+    인사할까?
+    그럴 기분이 아니야.
+    그럴 시간이 없어.
+    인사할 걸 그랬나?
+    다음에 하지, 뭐.
+    같이 가기 싫은데.
+    어디 들렀다 갈까?
+    아, 불편해.
+    우연히 마주쳤습니다.`) });
+const DECKS2 = [
+  { id: 'e1', now: true, title: '2학년 문장', sub: '조금 더 길어요', items: lines(`
+    아침 일찍 일어나 체조를 했어요.
+    동생과 함께 화분에 물을 주었어요.
+    숲에서 도토리를 여섯 개 주웠어요.
+    비가 그치자 하늘이 맑아졌어요.
+    친구가 건네준 편지를 읽었어요.
+    할아버지께서 옛날이야기를 들려주셨어요.
+    넓은 바다에서 고래가 헤엄쳐요.
+    냄비에서 국이 보글보글 끓어요.
+    나는 줄넘기를 백 번 넘게 했어요.
+    선생님께 궁금한 점을 여쭈어보았어요.
+    언덕 위에 하얀 집이 있어요.
+    잃어버린 장갑을 겨우 찾았어요.
+    햇볕이 따뜻해서 졸음이 왔어요.
+    우리는 손뼉을 치며 노래했어요.
+    고양이가 의자 밑에 숨었어요.
+    시장에서 싱싱한 채소를 샀어요.
+    친구의 얼굴이 빨갛게 물들었어요.
+    도서관에서 빌린 책을 돌려주었어요.
+    갑자기 천둥소리가 크게 났어요.
+    아빠가 부엌에서 설거지를 하세요.
+    바닷가에 조개껍데기가 많아요.
+    작은 개미들이 줄지어 걸어가요.
+    약속 시간에 늦지 않게 뛰었어요.
+    눈을 감고 소원을 빌었어요.
+    밥을 꼭꼭 씹어 먹어야 해요.
+    무거운 짐을 함께 들었어요.
+    새 운동화의 끈을 묶었어요.
+    젖은 옷을 벗고 갈아입었어요.
+    우리 마을에는 오래된 나무가 있어요.
+    다친 친구를 보건실에 데려다주었어요.
+    종이를 반으로 접어 비행기를 만들었어요.
+    나는 책 읽는 것을 가장 좋아해요.
+    달걀을 깨뜨리지 않게 조심했어요.
+    창문을 닫으니 방이 따뜻해요.
+    겨울에는 곰이 깊은 잠을 자요.
+    내일은 가족과 할머니 댁에 가요.`) },
+  ...DECKS.filter(d => ['d5', 'd6', 'd3'].includes(d.id)),
+];
+// 유치원 따라 쓰기. trace: 흐린 글자를 따라 쓰면 저절로 넘어간다
+const tr = (id, term, title, sub, items) => ({ id, term, title, sub, items, trace: true });
+const TRACE = [
+  tr('t1', '글자', '가나다', '가 나 다 라', [...'가나다라마바사아자차카타파하']),
+  tr('t2', '글자', '자음', 'ㄱ ㄴ ㄷ', [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ']),
+  tr('t3', '글자', '모음', 'ㅏ ㅑ ㅓ', [...'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ']),
+  tr('t4', '글자', '글자 섞어서', '거 너 더, 고 노 도', [...'거너더러머버서어저처커터퍼허고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후']),
+  tr('t5', '낱말', '두 글자 낱말', '나비, 모자', words('나비 모자 나무 바다 오리 아기 우유 기차 바지 가지 토끼 포도 치마 휴지 두부 머리 사자 여우 하마 비누 노래 의자 지도 구두')),
+  tr('t6', '낱말', '공룡과 친구들', '공룡, 토끼, 곰', words('공룡 토끼 곰 사자 여우 하마 기린 오리 거북 나비 뱀 닭 소 돼지 악어 고래 상어 문어 새우 개미')),
+  tr('t7', '숫자', '숫자 쓰기', '1 2 3', ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
+];
+const SAY = { ㄱ: '기역', ㄴ: '니은', ㄷ: '디귿', ㄹ: '리을', ㅁ: '미음', ㅂ: '비읍', ㅅ: '시옷', ㅇ: '이응', ㅈ: '지읒', ㅊ: '치읓', ㅋ: '키읔', ㅌ: '티읕', ㅍ: '피읖', ㅎ: '히읗', ㅏ: '아', ㅑ: '야', ㅓ: '어', ㅕ: '여', ㅗ: '오', ㅛ: '요', ㅜ: '우', ㅠ: '유', ㅡ: '으', ㅣ: '이', 0: '영', 1: '일', 2: '이', 3: '삼', 4: '사', 5: '오', 6: '육', 7: '칠', 8: '팔', 9: '구', 10: '십' };
+
+return {DECKS, DECKS2, TRACE, SAY};
+})();
+const M_draw = (() => {
+// 그림 그리기: 칸 공책, 셈 그림
+const glyphFont = z => `700 ${z * .78}px "Noto Sans KR","Noto Sans CJK KR",sans-serif`;
+function makeBoard(box, cv, text, trace) { // 칸 공책. 펜을 쓰면 그때부터 손바닥(손가락) 입력은 무시한다
+  const word = text.length <= 5 && !text.includes(' ');
+  // 화면 모양에 맞춰 칸이 가장 커지는 줄 수를 고른다. 쓰는 도중에는 바꾸지 않는다.
+  let cols = trace ? Math.max(1, text.length) : 5, rows = 1;
+  if (!word) {
+    let best = 0; const need = Math.max(text.length, 9) + 3;
+    for (let k = 5; k <= 10; k++) { const n = Math.ceil(need / k), z = Math.min(box.clientWidth / k, box.clientHeight / n); if (z > best) { best = z; cols = k; rows = n; } }
+  }
+  const c = cv.getContext('2d'); let strokes = [], miss = [], good = false, now = null, pid = null, pen = false, cell = 100, clock = null;
+  const paint = () => {
+    const r = devicePixelRatio || 1; c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, cols * cell, rows * cell);
+    c.lineWidth = 1; for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
+      c.setLineDash([]); c.strokeStyle = '#8dbb86'; c.strokeRect(x * cell + .5, y * cell + .5, cell - 1, cell - 1);
+      c.setLineDash([5, 6]); c.strokeStyle = '#dbe9d7'; c.beginPath(); c.moveTo((x + .5) * cell, y * cell + 4); c.lineTo((x + .5) * cell, (y + 1) * cell - 4); c.moveTo(x * cell + 4, (y + .5) * cell); c.lineTo((x + 1) * cell - 4, (y + .5) * cell); c.stroke();
+    }
+    if (trace) { c.setLineDash([]); c.fillStyle = '#d9d4cc'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = glyphFont(cell); [...text].forEach((ch, i) => c.fillText(ch, (i + .5) * cell, cell * .53)); if (!good) trace.guide?.(c, cell, strokes, now ? null : clock); }
+    c.setLineDash([]); c.strokeStyle = '#33241b'; c.fillStyle = '#33241b'; c.lineCap = c.lineJoin = 'round'; c.lineWidth = Math.max(4, cell * .06);
+    if (good) c.strokeStyle = c.fillStyle = '#2f8f55';
+    for (const s of now ? [...strokes, now] : strokes) {
+      c.beginPath();
+      if (s.length < 2) { c.arc(s[0][0] * cell, s[0][1] * cell, c.lineWidth / 2, 0, 7); c.fill(); continue; }
+      c.moveTo(s[0][0] * cell, s[0][1] * cell); for (const p of s) c.lineTo(p[0] * cell, p[1] * cell); c.stroke();
+    }
+    c.fillStyle = 'rgba(240,138,40,.55)'; for (const [x, y] of miss) { c.beginPath(); c.arc(x * cell, y * cell, cell * .07, 0, 7); c.fill(); }
+  };
+  const fit = () => {
+    cv.style.display = 'none'; const w = box.clientWidth, h = box.clientHeight; cv.style.display = '';
+    cell = Math.max(44, Math.floor(Math.min(w / cols, h / rows, trace ? 420 : 260)));
+    if (cell * cols > w) cell = Math.floor(w / cols);
+    const r = devicePixelRatio || 1; cv.width = cols * cell * r; cv.height = rows * cell * r; cv.style.width = cols * cell + 'px'; cv.style.height = rows * cell + 'px'; paint();
+  };
+  const at = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / cell, (e.clientY - b.top) / cell]; };
+  cv.onpointerdown = e => {
+    if (good) return;
+    if (e.pointerType === 'pen' && !pen) { pen = true; if (now) { now = null; pid = null; } }
+    if ((pen && e.pointerType === 'touch') || pid !== null) return;
+    e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch { /* 없어도 그려진다 */ } now = [at(e)]; miss = []; trace?.down(); paint();
+  };
+  cv.onpointermove = e => { if (e.pointerId !== pid || !now) return; const all = e.getCoalescedEvents?.() || []; for (const x of all.length ? all : [e]) now.push(at(x)); if (now.length < 2) now.push(at(e)); paint(); };
+  const end = e => { if (e.pointerId !== pid) return; if (now) strokes.push(now); now = null; pid = null; paint(); trace?.up(strokes); };
+  cv.onpointerup = end; cv.onpointercancel = end;
+  // 지금 쓸 획 위로 점이 움직인다. 쓰는 동안에는 멈춘다
+  const t0 = Date.now(), tick = trace?.guide ? setInterval(() => { if (now || good || document.hidden) return; clock = (Date.now() - t0) % 2000 / 2000; paint(); }, 60) : 0;
+  addEventListener('resize', fit); fit();
+  return { fit, used: () => strokes.length > 0, undo() { strokes.pop(); miss = []; paint(); }, clear() { strokes = []; miss = []; paint(); }, show(m) { miss = m; paint(); }, done() { good = true; miss = []; paint(); }, off: () => { clearInterval(tick); removeEventListener('resize', fit); } };
+}
+
+const COLORS = ['#e4574c', '#3d86bd', '#f0a92b'];
+function dots(list) { // 10칸 판. list: {c 색, x 지움, o 빈칸}
+  const frames = Math.ceil(list.length / 10); let g = '';
+  for (let f = 0; f < frames; f++) for (let i = 0; i < 10; i++) {
+    const x = (i % 5) * 44 + 24, y = Math.floor(i / 5) * 44 + f * 104 + 24, d = list[f * 10 + i];
+    g += `<rect x="${x - 21}" y="${y - 21}" width="42" height="42" rx="7" fill="#f4faf2" stroke="#b9d3b2"/>`;
+    if (d) g += `<circle cx="${x}" cy="${y}" r="15" fill="${d.o ? 'none' : d.c}" stroke="${d.o ? '#d4940c' : 'none'}" stroke-width="3" ${d.o ? 'stroke-dasharray="6 5"' : ''} opacity="${d.x ? .3 : 1}"/>${d.x ? `<path d="M${x - 14} ${y + 14}L${x + 14} ${y - 14}" stroke="#43291a" stroke-width="4"/>` : ''}`;
+  }
+  return `<svg viewBox="0 0 224 ${frames * 104 - 8}">${g}</svg>`;
+}
+function blocks(a, b, minus) { // 10개 묶음과 낱개
+  let g = '', x = 8;
+  const put = (n, color, cross) => {
+    const cu = cross % 10, ct = Math.floor(cross / 10), open = cu > n % 10 ? 1 : 0, t = Math.floor(n / 10) - open, u = n % 10 + open * 10; // open: 받아내림이면 십 하나를 낱개 10개로 헐어 놓는다
+    for (let i = 0; i < t; i++) { const k = i >= t - ct; g += `<g opacity="${k ? .3 : 1}"><rect x="${x}" y="8" width="13" height="130" rx="3" fill="${color}"/>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(j => `<path d="M${x} ${8 + j * 13}h13" stroke="#fff"/>`).join('')}</g>${k ? `<path d="M${x - 1} 136L${x + 14} 10" stroke="#43291a" stroke-width="3"/>` : ''}`; x += 18; }
+    if (u) x += 4;
+    for (let i = 0; i < u; i++) { const k = i >= u - cu, cx = x + Math.floor(i / 5) * 20, cy = 8 + (i % 5) * 20; g += `<rect x="${cx}" y="${cy}" width="14" height="14" rx="3" fill="${color}" opacity="${k ? .3 : 1}"/>${k ? `<path d="M${cx - 1} ${cy + 15}L${cx + 15} ${cy - 1}" stroke="#43291a" stroke-width="3"/>` : ''}`; }
+    if (u) x += Math.ceil(u / 5) * 20; x += 16;
+  };
+  if (minus) put(a, COLORS[1], b); else { put(a, COLORS[0], 0); put(b, COLORS[1], 0); }
+  return `<svg viewBox="0 0 ${Math.max(x, 200)} 146">${g}</svg>`;
+}
+function hint(q) {
+  const n = q.nums, rep = (k, o) => Array.from({ length: k }, () => o);
+  if (q.v !== 'expr') return dots(q.v === 'gather' ? [...rep(n[0], { c: COLORS[0] }), ...rep(n[1], { c: COLORS[1] })] : [...rep(n[1 - q.blank], { c: COLORS[0] }), ...rep(q.ans, { o: 1 })]);
+  if (Math.max(...n) > 19) {
+    const minus = q.ops[0] === '-', [u, x] = [n[0] % 10, n[1] % 10], [a, b] = [n[0] - u, n[1] - x], two = q.ops.length === 1 && a && b && u + x > 0;
+    const how = !two ? '' : minus ? (x > u ? `십 하나를 낱개 10개로 바꿔요.<br>${10 + u} − ${x},  ${a - 10} − ${b}` : `${u} − ${x},  ${a} − ${b}`) : `낱개끼리 ${u} + ${x},  십끼리 ${a} + ${b}${u + x > 9 ? '<br>낱개가 10개 모이면 십 하나가 돼요.' : ''}`;
+    return blocks(n[0], n[1], minus) + (how ? `<p style="text-align:center;font-size:1.2rem;line-height:1.5;margin-top:.4rem">${how}</p>` : '');
+  }
+  const parts = n.slice(0, -1);
+  if (q.ops[0] === '+') return dots(parts.flatMap((k, i) => rep(k, i === q.blank ? { o: 1 } : { c: COLORS[i] })));
+  if (q.blank === 1) return dots([...rep(n[2], { c: COLORS[0] }), ...rep(n[1], { o: 1 })]);
+  const gone = parts.slice(1).reduce((a, b) => a + b, 0);
+  return dots([...rep(n[0] - gone, { c: COLORS[0] }), ...rep(gone, { c: COLORS[0], x: 1 })]);
+}
+function drawQ(q, val, cls) {
+  const cell = i => (i === q.blank ? `<span class="box ${cls}">${val === '' ? '?' : val}</span>` : q.nums[i]);
+  if (q.v === 'expr') return `<div class="expr">${q.nums.map((_, i) => (i ? `<span>${i === q.nums.length - 1 ? '=' : q.ops[i - 1] === '-' ? '−' : '+'}</span>` : '') + `<span>${cell(i)}</span>`).join('')}</div>`;
+  const up = q.v === 'split', Y = up ? [160, 160, 50] : [50, 50, 160], X = [75, 225, 150];
+  const col = { '': '#fff', ok: '#dff3e4', tell: '#fff2c4' }[cls];
+  return `<svg class="tree" viewBox="0 0 300 212" role="img" aria-label="${up ? '가르기' : '모으기'}"><path d="M75 ${Y[0]}L150 ${Y[2]}L225 ${Y[1]}" stroke="#7a5a45" stroke-width="6" fill="none"/>${[0, 1, 2].map(i => `<circle cx="${X[i]}" cy="${Y[i]}" r="44" fill="${i === q.blank ? col : '#fff'}" stroke="${i === q.blank ? '#d4940c' : '#3f8f6b'}" stroke-width="5" ${i === q.blank && !cls ? 'stroke-dasharray="11 8"' : ''}/><text x="${X[i]}" y="${Y[i]}">${i === q.blank ? (val === '' ? '?' : val) : q.nums[i]}</text>`).join('')}</svg>`;
+}
+
+return {glyphFont, makeBoard, hint, drawQ};
+})();
+const M_trace = (() => {
+const { glyphFont } = M_draw;// 따라 쓰기 판정. 쓴 선과 글자의 뼈대가 서로 얼마나 가까운지 재고, 헷갈리는 다른 글자들보다 이 글자에 가장 가까운지 본다.
+// 획 순서와 획 수는 보지 않는다. 좌표는 칸 하나를 1로 본다.
+
+const N = 64, CHO = 19, HA = 0xAC00;
+// far: 이보다 멀면 안 쓴 곳, rms: 평균으로 벗어나도 되는 정도, better: 작을수록 다른 글자와 비슷해도 봐준다
+const LEVELS = {
+  easy: { name: '느슨하게', far: .13, rms: .095, better: .6 },
+  mid: { name: '보통', far: .1, rms: .075, better: .8 },
+  hard: { name: '꼼꼼하게', far: .085, rms: .06, better: .95 },
+};
+const bones = new Map();
+function bone(ch) { // 글자를 한 줄 굵기로 깎은 점들
+  if (bones.has(ch)) return bones.get(ch);
+  const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true });
+  x.font = glyphFont(N); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, N / 2, N * .53);
+  const d = x.getImageData(0, 0, N, N).data, m = new Uint8Array(N * N); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 110 ? 1 : 0;
+  for (let go = true; go;) { go = false; for (const s of [0, 1]) { const del = [];
+    for (let y = 1; y < N - 1; y++) for (let X = 1; X < N - 1; X++) { const i = y * N + X; if (!m[i]) continue;
+      const p = [m[i - N], m[i - N + 1], m[i + 1], m[i + N + 1], m[i + N], m[i + N - 1], m[i - 1], m[i - N - 1]], b = p.reduce((a, v) => a + v, 0); if (b < 2 || b > 6) continue;
+      let a = 0; for (let k = 0; k < 8; k++) if (!p[k] && p[(k + 1) % 8]) a++; if (a !== 1) continue;
+      if (s ? (p[0] && p[2] && p[6]) || (p[0] && p[4] && p[6]) : (p[0] && p[2] && p[4]) || (p[2] && p[4] && p[6])) continue; del.push(i); }
+    if (del.length) go = true; del.forEach(i => { m[i] = 0; }); } }
+  const pts = []; m.forEach((v, i) => { if (v) pts.push([(i % N + .5) / N, (Math.floor(i / N) + .5) / N]); }); bones.set(ch, pts); return pts;
+}
+// 이 글자와 헷갈릴 수 있는 글자들
+function rivals(ch) {
+  const c = ch.charCodeAt(0) - HA, all = (/[0-9]/.test(ch) ? '0123456789' : /[ㄱ-ㅎ]/.test(ch) ? 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ' : /[ㅏ-ㅣ]/.test(ch) ? 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ' : '');
+  if (all) return [...all].filter(x => x !== ch); if (c < 0 || c > 11171) return [];
+  const f = c % 28, v = Math.floor(c / 28) % 21, o = Math.floor(c / 588), mk = (a, b, e) => String.fromCharCode(HA + (a * 21 + b) * 28 + e), r = new Set();
+  for (const b of [0, 2, 4, 6, 8, 12, 13, 17, 18, 20]) r.add(mk(o, b, f));
+  for (let a = 0; a < CHO; a++) if (![1, 4, 8, 10, 13].includes(a)) r.add(mk(a, v, f));
+  if (f) for (const e of [0, 1, 4, 7, 8, 16, 17, 19, 21, 22, 23]) r.add(mk(o, v, e)); r.delete(ch); return [...r];
+}
+const near = (p, set) => { let b = 9; for (const q of set) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < b) b = d; } return b; };
+const slide = (I, B) => { // 글자 쪽으로 최대 0.05칸 옮긴다
+  let x = 0, y = 0; for (const p of I) { let b = 9, q = p; for (const r of B) { const d = (p[0] - r[0]) ** 2 + (p[1] - r[1]) ** 2; if (d < b) { b = d; q = r; } } x += q[0] - p[0]; y += q[1] - p[1]; }
+  const lim = v => Math.max(-.05, Math.min(.05, v / I.length)); x = lim(x); y = lim(y); return I.map(p => [p[0] + x, p[1] + y]);
+};
+const rms = (a, b) => { let t = 0; for (const p of a) t += near(p, b); return Math.sqrt(t / a.length); };
+function tracer(text, R = LEVELS.easy) {
+  const ch = [...text];
+  return strokes => {
+    const ink = ch.map(() => []); let stray = 0;
+    for (const p of strokes) for (let i = 0; i < p.length; i++) { // 선을 고른 간격의 점으로
+      const a = p[Math.max(0, i - 1)], b = p[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .03));
+      for (let k = 1; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, c = Math.min(ch.length - 1, Math.max(0, Math.floor(x))), last = ink[c][ink[c].length - 1]; if (!last || Math.hypot(last[0] - x + c, last[1] - y) > .012) ink[c].push([x - c, y]); }
+    }
+    let ok = true; const miss = [];
+    ch.forEach((t, c) => {
+      const B = bone(t); const raw = ink[c]; if (!raw.length) { ok = false; B.forEach((p, i) => i % 6 === 0 && miss.push([p[0] + c, p[1]])); return; }
+      const I = slide(slide(raw, B), B); // 통째로 조금 치우친 것은 봐준다
+      const lost = B.filter(p => near(p, I) > R.far ** 2); lost.forEach((p, i) => i % 5 === 0 && miss.push([p[0] + c, p[1]]));
+      const cost = S => { const J = S === B ? I : slide(slide(raw, S), S); return rms(S, J) + rms(J, S); }, u = rms(I, B), w = cost(B); stray = Math.max(stray, u);
+      if (lost.length > 2 || u > R.rms || rms(B, I) > R.rms) { ok = false; return; }
+      for (const r of rivals(t)) if (cost(bone(r)) < w * R.better) { ok = false; const e = B.map(p => [near(p, I), p]).sort((x, y) => y[0] - x[0])[0]; if (!lost.length) miss.push([e[1][0] + c, e[1][1]]); break; }
+    });
+    return { ok, miss, stray };
+  };
+}
+
+return {LEVELS, bone, tracer};
+})();
+const M_strokes = (() => {
+// tools/strokes.html이 만든 획순. 손으로 고치지 않는다. 글자: [뼈대 테두리, 획(점들)...]
+const STROKES = {"0":[[0.367,0.289,0.648,0.789],[[0.512,0.28],[0.481,0.288],[0.437,0.301],[0.402,0.33],[0.381,0.383],[0.37,0.452],[0.365,0.523],[0.367,0.596],[0.377,0.67],[0.396,0.728],[0.427,0.764],[0.467,0.784],[0.506,0.79],[0.543,0.784],[0.578,0.764],[0.605,0.728],[0.623,0.672],[0.633,0.601],[0.635,0.529],[0.63,0.457],[0.618,0.385],[0.599,0.33],[0.569,0.302],[0.532,0.292],[0.506,0.286]]],
+"1":[[0.383,0.32,0.633,0.773],[[0.388,0.344],[0.509,0.307],[0.509,0.761]],[[0.376,0.773],[0.63,0.773]]],
+"2":[[0.367,0.289,0.633,0.789],[[0.38,0.31],[0.386,0.306],[0.396,0.3],[0.411,0.295],[0.432,0.29],[0.459,0.286],[0.486,0.287],[0.517,0.293],[0.55,0.304],[0.575,0.325],[0.59,0.36],[0.598,0.405],[0.598,0.449],[0.589,0.489],[0.573,0.528],[0.551,0.568],[0.522,0.613],[0.489,0.658],[0.457,0.698],[0.43,0.73],[0.404,0.756],[0.387,0.774],[0.461,0.774],[0.561,0.774],[0.635,0.774]]],
+"3":[[0.367,0.289,0.617,0.789],[[0.367,0.313],[0.395,0.303],[0.434,0.291],[0.475,0.286],[0.518,0.289],[0.563,0.3],[0.592,0.326],[0.597,0.38],[0.587,0.449],[0.571,0.5],[0.54,0.518],[0.502,0.518],[0.487,0.522],[0.512,0.538],[0.56,0.559],[0.597,0.586],[0.615,0.626],[0.623,0.673],[0.616,0.715],[0.591,0.748],[0.551,0.776],[0.508,0.792],[0.458,0.79],[0.404,0.776],[0.366,0.765]]],
+"4":[[0.336,0.32,0.648,0.758],[[0.51,0.328],[0.321,0.636],[0.653,0.63]],[[0.584,0.328],[0.584,0.76]]],
+"5":[[0.352,0.289,0.633,0.789],[[0.397,0.302],[0.392,0.36],[0.386,0.44],[0.382,0.499],[0.411,0.495],[0.452,0.49],[0.492,0.491],[0.526,0.497],[0.559,0.509],[0.587,0.53],[0.608,0.564],[0.624,0.607],[0.63,0.649],[0.622,0.688],[0.604,0.727],[0.58,0.757],[0.552,0.777],[0.518,0.789],[0.48,0.792],[0.431,0.784],[0.379,0.767],[0.342,0.755]],[[0.409,0.29],[0.61,0.29]]],
+"6":[[0.367,0.289,0.633,0.789],[[0.62,0.308],[0.597,0.299],[0.565,0.288],[0.528,0.288],[0.483,0.301],[0.434,0.325],[0.397,0.367],[0.376,0.437],[0.366,0.524],[0.365,0.602],[0.376,0.664],[0.396,0.716],[0.42,0.755],[0.45,0.778],[0.485,0.788],[0.518,0.79],[0.553,0.786],[0.586,0.774],[0.612,0.751],[0.627,0.711],[0.634,0.66],[0.634,0.614],[0.626,0.576],[0.611,0.543],[0.592,0.519],[0.57,0.507],[0.543,0.503],[0.511,0.507],[0.468,0.52],[0.42,0.54],[0.385,0.555]]],
+"7":[[0.367,0.289,0.617,0.758],[[0.37,0.289],[0.625,0.289],[0.529,0.502],[0.467,0.746]]],
+"8":[[0.352,0.289,0.633,0.789],[[0.475,0.282],[0.45,0.292],[0.417,0.308],[0.393,0.333],[0.385,0.375],[0.387,0.426],[0.399,0.468],[0.423,0.493],[0.457,0.511],[0.494,0.529],[0.538,0.548],[0.586,0.569],[0.62,0.598],[0.633,0.645],[0.632,0.7],[0.62,0.745],[0.592,0.77],[0.553,0.785],[0.512,0.79],[0.467,0.789],[0.42,0.78],[0.386,0.757],[0.367,0.709],[0.362,0.648],[0.374,0.597],[0.413,0.567],[0.469,0.547],[0.519,0.529],[0.553,0.515],[0.581,0.504],[0.6,0.48],[0.612,0.431],[0.615,0.369],[0.606,0.321],[0.575,0.3],[0.531,0.292],[0.5,0.288]]],
+"9":[[0.352,0.289,0.633,0.789],[[0.619,0.46],[0.616,0.425],[0.611,0.377],[0.594,0.336],[0.56,0.309],[0.515,0.289],[0.472,0.282],[0.435,0.293],[0.4,0.318],[0.374,0.349],[0.358,0.388],[0.35,0.434],[0.352,0.474],[0.366,0.507],[0.39,0.535],[0.413,0.556],[0.426,0.567],[0.438,0.57],[0.461,0.568],[0.509,0.56],[0.569,0.546],[0.614,0.531],[0.632,0.507],[0.635,0.482],[0.633,0.485],[0.63,0.541],[0.622,0.626],[0.605,0.698],[0.573,0.741],[0.533,0.771],[0.492,0.789],[0.451,0.791],[0.409,0.781],[0.38,0.774]]],
+"가":[[0.242,0.242,0.789,0.82],[[0.241,0.285],[0.524,0.304],[0.305,0.7]],[[0.679,0.239],[0.679,0.82]],[[0.679,0.49],[0.789,0.49]]],
+"나":[[0.242,0.242,0.789,0.82],[[0.242,0.307],[0.242,0.682],[0.553,0.658]],[[0.679,0.241],[0.679,0.818]],[[0.679,0.489],[0.789,0.495]]],
+"다":[[0.258,0.242,0.789,0.836],[[0.271,0.277],[0.481,0.271]],[[0.258,0.284],[0.258,0.681],[0.519,0.675]],[[0.678,0.238],[0.678,0.825]],[[0.678,0.477],[0.789,0.477]]],
+"라":[[0.242,0.227,0.789,0.852],[[0.251,0.272],[0.479,0.278],[0.474,0.462]],[[0.257,0.475],[0.467,0.475]],[[0.257,0.475],[0.257,0.683],[0.536,0.677]],[[0.679,0.224],[0.679,0.85]],[[0.679,0.493],[0.789,0.493]]],
+"마":[[0.242,0.227,0.789,0.82],[[0.242,0.304],[0.242,0.669]],[[0.242,0.286],[0.493,0.292],[0.493,0.656]],[[0.254,0.681],[0.48,0.675]],[[0.679,0.22],[0.679,0.82]],[[0.679,0.49],[0.789,0.49]]],
+"바":[[0.242,0.227,0.789,0.82],[[0.242,0.287],[0.242,0.675]],[[0.493,0.287],[0.493,0.663]],[[0.242,0.442],[0.493,0.448]],[[0.254,0.681],[0.481,0.681]],[[0.679,0.223],[0.679,0.807]],[[0.679,0.478],[0.789,0.478]]],
+"사":[[0.242,0.242,0.789,0.82],[[0.384,0.303],[0.385,0.484],[0.257,0.671]],[[0.377,0.4],[0.403,0.519],[0.527,0.665]],[[0.683,0.24],[0.677,0.82]],[[0.677,0.494],[0.789,0.494]]],
+"아":[[0.227,0.227,0.789,0.82],[[0.365,0.269],[0.338,0.28],[0.3,0.297],[0.268,0.324],[0.247,0.364],[0.233,0.415],[0.227,0.467],[0.23,0.526],[0.242,0.587],[0.262,0.635],[0.291,0.664],[0.328,0.679],[0.365,0.684],[0.404,0.678],[0.444,0.662],[0.474,0.635],[0.488,0.593],[0.492,0.539],[0.492,0.485],[0.492,0.431],[0.489,0.375],[0.474,0.33],[0.437,0.3],[0.388,0.281],[0.353,0.269]],[[0.679,0.22],[0.679,0.82]],[[0.679,0.49],[0.789,0.49]]],
+"자":[[0.227,0.242,0.789,0.82],[[0.236,0.286],[0.526,0.292]],[[0.381,0.303],[0.383,0.496],[0.236,0.702]],[[0.374,0.412],[0.424,0.548],[0.538,0.683]],[[0.68,0.239],[0.68,0.82]],[[0.68,0.494],[0.789,0.494]]],
+"차":[[0.227,0.242,0.789,0.82],[[0.381,0.236],[0.381,0.291]],[[0.238,0.336],[0.518,0.336]],[[0.381,0.35],[0.382,0.522],[0.239,0.699]],[[0.381,0.413],[0.387,0.525],[0.517,0.686]],[[0.679,0.241],[0.679,0.818]],[[0.679,0.489],[0.789,0.495]]],
+"카":[[0.211,0.242,0.789,0.82],[[0.246,0.286],[0.524,0.298],[0.312,0.716]],[[0.208,0.481],[0.462,0.457]],[[0.679,0.239],[0.679,0.82]],[[0.679,0.49],[0.792,0.49]]],
+"타":[[0.258,0.227,0.789,0.82],[[0.27,0.276],[0.499,0.27]],[[0.258,0.474],[0.486,0.48]],[[0.258,0.276],[0.258,0.702],[0.524,0.678]],[[0.681,0.22],[0.681,0.82]],[[0.681,0.49],[0.789,0.49]]],
+"파":[[0.227,0.227,0.789,0.82],[[0.227,0.276],[0.529,0.27]],[[0.29,0.278],[0.29,0.682]],[[0.46,0.278],[0.46,0.682]],[[0.221,0.682],[0.572,0.676]],[[0.68,0.22],[0.68,0.82]],[[0.68,0.49],[0.789,0.49]]],
+"하":[[0.211,0.227,0.789,0.836],[[0.381,0.235],[0.381,0.295]],[[0.209,0.319],[0.542,0.32]],[[0.388,0.444],[0.364,0.446],[0.33,0.45],[0.3,0.464],[0.275,0.492],[0.254,0.529],[0.244,0.567],[0.252,0.609],[0.27,0.651],[0.294,0.683],[0.322,0.699],[0.356,0.704],[0.387,0.704],[0.417,0.701],[0.445,0.694],[0.469,0.677],[0.49,0.649],[0.507,0.612],[0.512,0.573],[0.502,0.532],[0.481,0.489],[0.457,0.458],[0.43,0.445],[0.402,0.444],[0.381,0.444]],[[0.68,0.225],[0.68,0.829]],[[0.68,0.493],[0.789,0.493]]],
+"ㄱ":[[0.305,0.383,0.68,0.648],[[0.3,0.383],[0.68,0.383],[0.68,0.648]]],
+"ㄴ":[[0.32,0.398,0.68,0.68],[[0.32,0.404],[0.32,0.68],[0.68,0.68]]],
+"ㄷ":[[0.32,0.367,0.68,0.68],[[0.333,0.367],[0.666,0.367]],[[0.32,0.38],[0.32,0.68],[0.678,0.68]]],
+"ㄹ":[[0.305,0.367,0.68,0.68],[[0.306,0.367],[0.665,0.367],[0.665,0.51]],[[0.318,0.523],[0.652,0.523]],[[0.3,0.535],[0.312,0.68],[0.671,0.68]]],
+"ㅁ":[[0.32,0.383,0.68,0.68],[[0.32,0.383],[0.32,0.667]],[[0.326,0.383],[0.68,0.383],[0.68,0.661]],[[0.327,0.68],[0.655,0.68]]],
+"ㅂ":[[0.32,0.383,0.68,0.68],[[0.32,0.374],[0.32,0.679]],[[0.68,0.374],[0.68,0.667]],[[0.32,0.475],[0.68,0.476]],[[0.32,0.685],[0.68,0.673]]],
+"ㅅ":[[0.305,0.383,0.695,0.68],[[0.492,0.39],[0.495,0.544],[0.325,0.692]],[[0.491,0.49],[0.549,0.591],[0.682,0.691]]],
+"ㅇ":[[0.32,0.367,0.664,0.68],[[0.521,0.36],[0.481,0.368],[0.426,0.381],[0.379,0.403],[0.349,0.437],[0.329,0.48],[0.32,0.523],[0.327,0.567],[0.347,0.61],[0.373,0.644],[0.406,0.665],[0.447,0.677],[0.49,0.681],[0.539,0.677],[0.591,0.665],[0.631,0.644],[0.654,0.61],[0.664,0.567],[0.666,0.523],[0.659,0.48],[0.644,0.437],[0.619,0.403],[0.579,0.383],[0.531,0.373],[0.496,0.366]]],
+"ㅈ":[[0.305,0.367,0.68,0.68],[[0.31,0.367],[0.677,0.367]],[[0.494,0.368],[0.497,0.537],[0.323,0.689]],[[0.488,0.456],[0.536,0.575],[0.677,0.688]]],
+"ㅊ":[[0.305,0.336,0.68,0.695],[[0.494,0.338],[0.494,0.413]],[[0.316,0.428],[0.671,0.434]],[[0.494,0.444],[0.485,0.573],[0.316,0.702]],[[0.487,0.521],[0.549,0.611],[0.683,0.696]]],
+"ㅋ":[[0.32,0.367,0.68,0.664],[[0.32,0.362],[0.68,0.374],[0.68,0.676]],[[0.32,0.557],[0.674,0.538]]],
+"ㅌ":[[0.32,0.367,0.68,0.68],[[0.333,0.367],[0.666,0.367]],[[0.314,0.523],[0.666,0.523]],[[0.32,0.374],[0.32,0.68],[0.678,0.68]]],
+"ㅍ":[[0.289,0.367,0.695,0.695],[[0.317,0.367],[0.694,0.367]],[[0.384,0.38],[0.385,0.683]],[[0.621,0.38],[0.614,0.683]],[[0.28,0.695],[0.707,0.695]]],
+"ㅎ":[[0.32,0.336,0.68,0.711],[[0.506,0.332],[0.506,0.371]],[[0.327,0.397],[0.679,0.397]],[[0.525,0.517],[0.494,0.522],[0.452,0.529],[0.415,0.543],[0.391,0.564],[0.374,0.592],[0.366,0.619],[0.37,0.647],[0.383,0.674],[0.403,0.695],[0.431,0.706],[0.466,0.712],[0.5,0.713],[0.535,0.712],[0.571,0.708],[0.598,0.695],[0.613,0.668],[0.62,0.632],[0.621,0.6],[0.616,0.577],[0.605,0.558],[0.585,0.543],[0.548,0.531],[0.502,0.523],[0.469,0.517]]],
+"ㅏ":[[0.477,0.242,0.617,0.82],[[0.477,0.235],[0.477,0.824]],[[0.477,0.489],[0.616,0.495]]],
+"ㅑ":[[0.461,0.242,0.602,0.82],[[0.461,0.241],[0.461,0.825]],[[0.461,0.398],[0.601,0.399]],[[0.473,0.599],[0.601,0.604]]],
+"ㅓ":[[0.398,0.242,0.57,0.82],[[0.391,0.489],[0.57,0.495]],[[0.57,0.24],[0.57,0.819]]],
+"ㅕ":[[0.398,0.242,0.57,0.82],[[0.391,0.398],[0.57,0.399]],[[0.391,0.599],[0.57,0.604]],[[0.57,0.241],[0.57,0.825]]],
+"ㅗ":[[0.211,0.383,0.773,0.648],[[0.492,0.383],[0.492,0.635]],[[0.211,0.648],[0.773,0.648]]],
+"ㅛ":[[0.211,0.383,0.773,0.664],[[0.367,0.392],[0.367,0.652]],[[0.633,0.398],[0.633,0.651]],[[0.207,0.664],[0.78,0.664]]],
+"ㅜ":[[0.227,0.445,0.773,0.742],[[0.231,0.445],[0.773,0.445]],[[0.492,0.445],[0.492,0.749]]],
+"ㅠ":[[0.227,0.445,0.773,0.727],[[0.22,0.445],[0.772,0.445]],[[0.368,0.445],[0.368,0.724]],[[0.617,0.458],[0.617,0.712]]],
+"ㅡ":[[0.211,0.523,0.773,0.523],[[0.211,0.523],[0.773,0.523]]],
+"ㅣ":[[0.492,0.242,0.508,0.836],[[0.51,0.242],[0.498,0.835]]],
+"거":[[0.227,0.227,0.727,0.82],[[0.24,0.279],[0.518,0.31],[0.3,0.703]],[[0.57,0.496],[0.727,0.49]],[[0.727,0.22],[0.727,0.82]]],
+"너":[[0.258,0.227,0.727,0.836],[[0.258,0.306],[0.258,0.685],[0.538,0.673]],[[0.538,0.428],[0.715,0.429]],[[0.727,0.217],[0.727,0.82]]],
+"더":[[0.258,0.227,0.727,0.836],[[0.271,0.277],[0.48,0.271]],[[0.258,0.284],[0.258,0.685],[0.512,0.673]],[[0.548,0.461],[0.727,0.461]],[[0.727,0.221],[0.727,0.825]]],
+"러":[[0.242,0.227,0.727,0.836],[[0.236,0.276],[0.461,0.27],[0.461,0.452]],[[0.254,0.464],[0.454,0.459]],[[0.242,0.477],[0.242,0.684],[0.517,0.678]],[[0.6,0.478],[0.727,0.478]],[[0.727,0.223],[0.727,0.827]]],
+"머":[[0.242,0.227,0.727,0.836],[[0.242,0.29],[0.242,0.667]],[[0.254,0.272],[0.495,0.278],[0.489,0.666]],[[0.254,0.679],[0.47,0.679]],[[0.495,0.46],[0.727,0.46]],[[0.727,0.22],[0.727,0.825]]],
+"버":[[0.242,0.227,0.727,0.836],[[0.242,0.282],[0.242,0.667]],[[0.492,0.282],[0.492,0.667]],[[0.242,0.444],[0.492,0.444]],[[0.242,0.679],[0.48,0.679]],[[0.497,0.46],[0.727,0.46]],[[0.727,0.22],[0.727,0.825]]],
+"서":[[0.242,0.227,0.727,0.836],[[0.403,0.304],[0.382,0.509],[0.261,0.671]],[[0.397,0.387],[0.401,0.513],[0.525,0.665]],[[0.573,0.449],[0.727,0.444]],[[0.727,0.219],[0.727,0.822]]],
+"어":[[0.227,0.227,0.727,0.836],[[0.368,0.269],[0.341,0.278],[0.305,0.293],[0.274,0.319],[0.252,0.364],[0.235,0.421],[0.228,0.479],[0.232,0.536],[0.247,0.593],[0.268,0.638],[0.296,0.664],[0.332,0.678],[0.368,0.682],[0.405,0.678],[0.444,0.665],[0.473,0.638],[0.489,0.591],[0.495,0.531],[0.496,0.473],[0.493,0.417],[0.484,0.363],[0.467,0.319],[0.434,0.291],[0.392,0.274],[0.362,0.263]],[[0.524,0.478],[0.727,0.478]],[[0.727,0.222],[0.727,0.827]]],
+"저":[[0.227,0.227,0.727,0.836],[[0.237,0.287],[0.538,0.287]],[[0.403,0.304],[0.38,0.509],[0.231,0.715]],[[0.397,0.402],[0.404,0.518],[0.538,0.684]],[[0.597,0.464],[0.727,0.459]],[[0.727,0.222],[0.727,0.825]]],
+"처":[[0.227,0.227,0.727,0.836],[[0.386,0.237],[0.386,0.293]],[[0.238,0.333],[0.539,0.339]],[[0.386,0.354],[0.378,0.534],[0.244,0.702]],[[0.373,0.442],[0.432,0.575],[0.527,0.683]],[[0.587,0.49],[0.715,0.496]],[[0.727,0.224],[0.727,0.837]]],
+"커":[[0.227,0.227,0.727,0.82],[[0.239,0.28],[0.513,0.31],[0.3,0.714]],[[0.22,0.48],[0.4,0.462]],[[0.572,0.496],[0.727,0.49]],[[0.727,0.22],[0.727,0.82]]],
+"터":[[0.258,0.227,0.727,0.836],[[0.258,0.277],[0.49,0.271]],[[0.258,0.473],[0.465,0.479]],[[0.258,0.271],[0.258,0.699],[0.509,0.687]],[[0.599,0.47],[0.727,0.457]],[[0.727,0.22],[0.727,0.827]]],
+"퍼":[[0.211,0.227,0.727,0.82],[[0.227,0.276],[0.547,0.27]],[[0.289,0.278],[0.289,0.683]],[[0.461,0.278],[0.461,0.671]],[[0.208,0.689],[0.547,0.677]],[[0.6,0.478],[0.727,0.478]],[[0.727,0.223],[0.727,0.807]]],
+"허":[[0.211,0.227,0.727,0.82],[[0.385,0.235],[0.379,0.293]],[[0.211,0.317],[0.542,0.324]],[[0.367,0.458],[0.35,0.46],[0.326,0.465],[0.304,0.477],[0.286,0.498],[0.27,0.527],[0.261,0.559],[0.264,0.596],[0.274,0.636],[0.291,0.668],[0.318,0.686],[0.352,0.696],[0.385,0.699],[0.42,0.695],[0.455,0.683],[0.48,0.662],[0.491,0.626],[0.493,0.58],[0.491,0.541],[0.49,0.515],[0.486,0.494],[0.474,0.478],[0.446,0.463],[0.411,0.453],[0.385,0.446]],[[0.626,0.49],[0.727,0.49]],[[0.727,0.22],[0.727,0.82]]],
+"고":[[0.227,0.273,0.773,0.758],[[0.273,0.273],[0.716,0.273],[0.692,0.603]],[[0.46,0.54],[0.46,0.746]],[[0.214,0.758],[0.768,0.758]]],
+"노":[[0.211,0.289,0.773,0.773],[[0.29,0.289],[0.29,0.522],[0.702,0.522]],[[0.492,0.524],[0.492,0.76]],[[0.211,0.773],[0.773,0.773]]],
+"도":[[0.211,0.258,0.773,0.773],[[0.318,0.258],[0.695,0.258]],[[0.305,0.271],[0.305,0.535],[0.695,0.541]],[[0.492,0.554],[0.492,0.76]],[[0.211,0.773],[0.773,0.773]]],
+"로":[[0.211,0.258,0.773,0.773],[[0.293,0.258],[0.695,0.258],[0.695,0.419]],[[0.317,0.413],[0.695,0.413]],[[0.305,0.425],[0.305,0.585],[0.707,0.585]],[[0.492,0.599],[0.492,0.761]],[[0.211,0.773],[0.773,0.773]]],
+"모":[[0.211,0.273,0.773,0.773],[[0.29,0.273],[0.29,0.524]],[[0.29,0.273],[0.695,0.273],[0.695,0.524]],[[0.302,0.542],[0.683,0.536]],[[0.492,0.552],[0.492,0.761]],[[0.211,0.773],[0.773,0.773]]],
+"보":[[0.211,0.273,0.773,0.773],[[0.29,0.279],[0.29,0.544]],[[0.695,0.266],[0.695,0.544]],[[0.29,0.368],[0.695,0.368]],[[0.302,0.556],[0.683,0.556]],[[0.492,0.57],[0.492,0.761]],[[0.211,0.773],[0.773,0.773]]],
+"소":[[0.211,0.273,0.773,0.773],[[0.497,0.288],[0.452,0.416],[0.289,0.53]],[[0.49,0.362],[0.568,0.434],[0.718,0.542]],[[0.492,0.63],[0.492,0.76]],[[0.211,0.773],[0.773,0.773]]],
+"오":[[0.211,0.258,0.773,0.773],[[0.477,0.251],[0.437,0.259],[0.382,0.271],[0.335,0.292],[0.304,0.328],[0.282,0.373],[0.275,0.417],[0.286,0.458],[0.312,0.498],[0.347,0.53],[0.393,0.552],[0.448,0.566],[0.502,0.571],[0.555,0.567],[0.608,0.552],[0.651,0.53],[0.685,0.497],[0.709,0.455],[0.718,0.411],[0.705,0.362],[0.676,0.312],[0.639,0.274],[0.591,0.259],[0.536,0.257],[0.496,0.257]],[[0.492,0.571],[0.492,0.761]],[[0.211,0.773],[0.773,0.773]]],
+"조":[[0.211,0.273,0.773,0.773],[[0.262,0.273],[0.715,0.273]],[[0.51,0.285],[0.453,0.441],[0.28,0.549]],[[0.485,0.368],[0.574,0.464],[0.733,0.548]],[[0.492,0.61],[0.492,0.761]],[[0.211,0.773],[0.773,0.773]]],
+"초":[[0.211,0.242,0.773,0.773],[[0.494,0.238],[0.494,0.288]],[[0.282,0.305],[0.712,0.305]],[[0.5,0.322],[0.472,0.454],[0.269,0.579]],[[0.487,0.393],[0.553,0.48],[0.725,0.573]],[[0.492,0.646],[0.492,0.761]],[[0.211,0.773],[0.773,0.773]]],
+"코":[[0.211,0.273,0.773,0.773],[[0.284,0.274],[0.715,0.274],[0.689,0.599]],[[0.277,0.465],[0.702,0.446]],[[0.46,0.61],[0.46,0.761]],[[0.207,0.773],[0.762,0.773]]],
+"토":[[0.211,0.258,0.773,0.773],[[0.317,0.258],[0.695,0.258]],[[0.305,0.415],[0.683,0.415]],[[0.305,0.27],[0.305,0.571],[0.707,0.571]],[[0.492,0.583],[0.492,0.761]],[[0.211,0.773],[0.773,0.773]]],
+"포":[[0.211,0.273,0.773,0.773],[[0.25,0.273],[0.729,0.273]],[[0.37,0.279],[0.365,0.558]],[[0.614,0.273],[0.619,0.552]],[[0.281,0.552],[0.729,0.558]],[[0.492,0.57],[0.492,0.761]],[[0.211,0.773],[0.773,0.773]]],
+"호":[[0.227,0.242,0.773,0.773],[[0.493,0.237],[0.493,0.289]],[[0.242,0.304],[0.744,0.305]],[[0.499,0.407],[0.466,0.411],[0.421,0.418],[0.38,0.431],[0.348,0.453],[0.321,0.481],[0.307,0.509],[0.311,0.537],[0.329,0.564],[0.355,0.587],[0.391,0.603],[0.435,0.613],[0.481,0.618],[0.529,0.619],[0.578,0.613],[0.619,0.599],[0.652,0.57],[0.678,0.532],[0.686,0.497],[0.667,0.467],[0.631,0.439],[0.594,0.419],[0.557,0.412],[0.519,0.412],[0.493,0.413]],[[0.492,0.617],[0.492,0.773]],[[0.218,0.773],[0.773,0.773]]],
+"구":[[0.211,0.258,0.773,0.82],[[0.289,0.258],[0.694,0.258],[0.682,0.544]],[[0.211,0.573],[0.773,0.567]],[[0.492,0.567],[0.492,0.82]]],
+"누":[[0.211,0.258,0.773,0.82],[[0.305,0.258],[0.305,0.448],[0.71,0.442]],[[0.211,0.598],[0.773,0.604]],[[0.492,0.604],[0.492,0.82]]],
+"두":[[0.227,0.258,0.773,0.82],[[0.303,0.258],[0.69,0.258]],[[0.303,0.27],[0.309,0.473],[0.69,0.479]],[[0.23,0.619],[0.773,0.619]],[[0.492,0.631],[0.492,0.82]]],
+"루":[[0.211,0.242,0.773,0.836],[[0.299,0.242],[0.7,0.242],[0.688,0.355]],[[0.317,0.368],[0.669,0.368]],[[0.305,0.368],[0.311,0.507],[0.701,0.507]],[[0.211,0.645],[0.773,0.651]],[[0.492,0.651],[0.492,0.836]]],
+"무":[[0.211,0.242,0.773,0.82],[[0.29,0.248],[0.29,0.45]],[[0.302,0.242],[0.695,0.242],[0.695,0.449]],[[0.302,0.462],[0.67,0.462]],[[0.211,0.614],[0.773,0.62]],[[0.492,0.632],[0.492,0.82]]],
+"부":[[0.211,0.258,0.773,0.82],[[0.29,0.25],[0.29,0.465]],[[0.695,0.25],[0.695,0.452]],[[0.29,0.322],[0.695,0.317]],[[0.302,0.477],[0.682,0.471]],[[0.211,0.634],[0.773,0.634]],[[0.492,0.634],[0.492,0.82]]],
+"수":[[0.227,0.273,0.773,0.82],[[0.494,0.272],[0.455,0.356],[0.283,0.463]],[[0.494,0.305],[0.569,0.375],[0.711,0.457]],[[0.231,0.598],[0.773,0.604]],[[0.492,0.616],[0.492,0.82]]],
+"우":[[0.211,0.242,0.773,0.82],[[0.49,0.24],[0.451,0.243],[0.397,0.247],[0.351,0.261],[0.321,0.288],[0.298,0.324],[0.29,0.36],[0.298,0.393],[0.32,0.427],[0.351,0.452],[0.393,0.468],[0.444,0.477],[0.496,0.479],[0.551,0.476],[0.608,0.468],[0.652,0.452],[0.678,0.428],[0.692,0.398],[0.696,0.366],[0.691,0.331],[0.677,0.295],[0.652,0.267],[0.606,0.252],[0.549,0.244],[0.508,0.24]],[[0.211,0.614],[0.773,0.62]],[[0.492,0.632],[0.492,0.82]]],
+"주":[[0.211,0.258,0.773,0.82],[[0.283,0.258],[0.718,0.258]],[[0.509,0.255],[0.469,0.375],[0.288,0.488]],[[0.49,0.337],[0.569,0.403],[0.724,0.488]],[[0.211,0.619],[0.773,0.619]],[[0.492,0.619],[0.492,0.82]]],
+"추":[[0.211,0.242,0.773,0.836],[[0.494,0.238],[0.494,0.274]],[[0.305,0.289],[0.707,0.289]],[[0.5,0.304],[0.472,0.419],[0.293,0.528]],[[0.487,0.366],[0.552,0.446],[0.713,0.522]],[[0.211,0.645],[0.773,0.651]],[[0.492,0.651],[0.492,0.836]]],
+"쿠":[[0.211,0.258,0.773,0.836],[[0.289,0.258],[0.7,0.258],[0.676,0.589]],[[0.283,0.423],[0.694,0.411]],[[0.211,0.605],[0.773,0.599]],[[0.492,0.599],[0.492,0.836]]],
+"투":[[0.211,0.242,0.773,0.852],[[0.317,0.242],[0.695,0.242]],[[0.305,0.384],[0.683,0.384]],[[0.305,0.242],[0.305,0.501],[0.707,0.513]],[[0.211,0.651],[0.773,0.645]],[[0.492,0.645],[0.492,0.852]]],
+"푸":[[0.211,0.242,0.773,0.836],[[0.281,0.242],[0.717,0.242]],[[0.367,0.253],[0.368,0.48]],[[0.618,0.253],[0.617,0.48]],[[0.262,0.492],[0.723,0.492]],[[0.211,0.63],[0.773,0.636]],[[0.492,0.636],[0.492,0.836]]],
+"후":[[0.211,0.227,0.773,0.836],[[0.49,0.224],[0.49,0.263]],[[0.238,0.291],[0.749,0.286]],[[0.496,0.394],[0.465,0.394],[0.422,0.394],[0.383,0.402],[0.349,0.423],[0.318,0.45],[0.303,0.477],[0.309,0.5],[0.33,0.521],[0.358,0.539],[0.392,0.553],[0.433,0.563],[0.478,0.568],[0.53,0.567],[0.585,0.563],[0.629,0.551],[0.657,0.531],[0.675,0.504],[0.683,0.478],[0.682,0.455],[0.672,0.433],[0.648,0.415],[0.6,0.404],[0.54,0.397],[0.496,0.393]],[[0.221,0.682],[0.763,0.682]],[[0.492,0.682],[0.492,0.836]]],
+"비":[[0.258,0.227,0.711,0.852],[[0.258,0.283],[0.258,0.682]],[[0.507,0.283],[0.507,0.664]],[[0.258,0.443],[0.495,0.443]],[[0.27,0.682],[0.495,0.676]],[[0.711,0.222],[0.711,0.852]]],
+"리":[[0.242,0.242,0.727,0.836],[[0.251,0.277],[0.49,0.271],[0.491,0.448]],[[0.269,0.479],[0.484,0.473]],[[0.257,0.473],[0.257,0.681],[0.559,0.675]],[[0.727,0.235],[0.727,0.836]]],
+"기":[[0.242,0.242,0.727,0.82],[[0.256,0.28],[0.535,0.316],[0.317,0.701]],[[0.727,0.242],[0.727,0.82]]],
+"유":[[0.211,0.242,0.773,0.82],[[0.492,0.24],[0.452,0.243],[0.397,0.247],[0.35,0.261],[0.32,0.288],[0.298,0.324],[0.29,0.36],[0.298,0.393],[0.32,0.427],[0.35,0.452],[0.392,0.468],[0.442,0.477],[0.492,0.479],[0.542,0.476],[0.592,0.468],[0.634,0.452],[0.667,0.429],[0.691,0.399],[0.701,0.366],[0.691,0.327],[0.667,0.285],[0.634,0.255],[0.587,0.242],[0.532,0.24],[0.492,0.24]],[[0.208,0.614],[0.776,0.62]],[[0.368,0.62],[0.368,0.82]],[[0.617,0.62],[0.617,0.82]]],
+"지":[[0.227,0.227,0.711,0.836],[[0.24,0.287],[0.545,0.287]],[[0.399,0.303],[0.396,0.496],[0.246,0.7]],[[0.398,0.386],[0.41,0.527],[0.557,0.682]],[[0.711,0.227],[0.711,0.836]]],
+"끼":[[0.242,0.242,0.727,0.82],[[0.241,0.286],[0.352,0.298],[0.278,0.657]],[[0.464,0.286],[0.553,0.304],[0.479,0.696]],[[0.727,0.242],[0.727,0.82]]],
+"치":[[0.242,0.242,0.727,0.82],[[0.399,0.236],[0.399,0.317]],[[0.251,0.334],[0.552,0.34]],[[0.399,0.348],[0.396,0.524],[0.258,0.702]],[[0.392,0.443],[0.428,0.555],[0.54,0.683]],[[0.727,0.242],[0.727,0.82]]],
+"휴":[[0.211,0.227,0.773,0.852],[[0.496,0.224],[0.49,0.263]],[[0.238,0.291],[0.749,0.286]],[[0.496,0.394],[0.465,0.394],[0.422,0.394],[0.383,0.402],[0.348,0.422],[0.317,0.45],[0.303,0.476],[0.316,0.502],[0.346,0.526],[0.382,0.545],[0.42,0.555],[0.465,0.559],[0.508,0.56],[0.551,0.559],[0.594,0.554],[0.629,0.545],[0.655,0.53],[0.674,0.511],[0.683,0.489],[0.682,0.462],[0.672,0.432],[0.648,0.409],[0.6,0.398],[0.54,0.395],[0.496,0.393]],[[0.208,0.676],[0.776,0.682]],[[0.368,0.682],[0.368,0.859]],[[0.617,0.682],[0.617,0.859]]],
+"여":[[0.227,0.227,0.727,0.836],[[0.368,0.264],[0.34,0.276],[0.301,0.295],[0.269,0.324],[0.247,0.369],[0.232,0.424],[0.227,0.479],[0.232,0.534],[0.247,0.589],[0.269,0.633],[0.297,0.662],[0.332,0.681],[0.368,0.687],[0.407,0.68],[0.447,0.661],[0.478,0.633],[0.495,0.593],[0.502,0.544],[0.503,0.492],[0.497,0.432],[0.485,0.368],[0.466,0.318],[0.434,0.291],[0.395,0.278],[0.368,0.27]],[[0.494,0.368],[0.727,0.369]],[[0.494,0.587],[0.727,0.586]],[[0.727,0.21],[0.727,0.839]]],
+"래":[[0.227,0.242,0.742,0.82],[[0.236,0.29],[0.411,0.29],[0.417,0.469]],[[0.254,0.481],[0.405,0.476]],[[0.242,0.488],[0.242,0.693],[0.417,0.693]],[[0.57,0.235],[0.57,0.812]],[[0.564,0.489],[0.742,0.495]],[[0.742,0.241],[0.742,0.818]]],
+"의":[[0.227,0.227,0.727,0.836],[[0.401,0.271],[0.375,0.274],[0.339,0.279],[0.308,0.293],[0.285,0.319],[0.266,0.354],[0.258,0.39],[0.261,0.429],[0.274,0.468],[0.296,0.499],[0.33,0.517],[0.372,0.525],[0.413,0.527],[0.449,0.525],[0.484,0.515],[0.511,0.499],[0.529,0.474],[0.54,0.442],[0.544,0.408],[0.54,0.37],[0.529,0.33],[0.511,0.299],[0.479,0.282],[0.44,0.275],[0.413,0.271]],[[0.227,0.717],[0.581,0.693]],[[0.728,0.227],[0.728,0.836]]],
+"공":[[0.211,0.242,0.773,0.852],[[0.289,0.242],[0.694,0.242],[0.682,0.421]],[[0.46,0.426],[0.46,0.526]],[[0.206,0.538],[0.764,0.538]],[[0.49,0.663],[0.451,0.664],[0.396,0.667],[0.35,0.677],[0.319,0.699],[0.297,0.729],[0.289,0.758],[0.297,0.785],[0.319,0.812],[0.35,0.832],[0.392,0.845],[0.444,0.851],[0.496,0.853],[0.551,0.85],[0.607,0.843],[0.649,0.832],[0.671,0.817],[0.678,0.798],[0.679,0.776],[0.679,0.745],[0.671,0.71],[0.649,0.683],[0.6,0.67],[0.536,0.665],[0.49,0.663]]],
+"룡":[[0.227,0.227,0.773,0.852],[[0.303,0.227],[0.69,0.227],[0.696,0.327]],[[0.303,0.357],[0.684,0.345]],[[0.303,0.351],[0.309,0.457],[0.702,0.463]],[[0.382,0.46],[0.382,0.585]],[[0.618,0.46],[0.618,0.585]],[[0.226,0.585],[0.78,0.585]],[[0.493,0.691],[0.452,0.696],[0.395,0.704],[0.348,0.718],[0.32,0.739],[0.301,0.766],[0.295,0.79],[0.304,0.809],[0.325,0.825],[0.354,0.838],[0.391,0.846],[0.434,0.851],[0.481,0.853],[0.535,0.852],[0.593,0.847],[0.638,0.838],[0.665,0.819],[0.681,0.795],[0.685,0.772],[0.68,0.749],[0.665,0.728],[0.638,0.712],[0.592,0.703],[0.534,0.699],[0.493,0.697]]],
+"곰":[[0.211,0.242,0.773,0.852],[[0.289,0.242],[0.7,0.242],[0.682,0.399]],[[0.46,0.432],[0.46,0.511]],[[0.208,0.523],[0.762,0.523]],[[0.29,0.677],[0.29,0.84]],[[0.296,0.665],[0.697,0.665],[0.691,0.845]],[[0.302,0.852],[0.678,0.852]]],
+"린":[[0.258,0.242,0.742,0.836],[[0.265,0.256],[0.498,0.262],[0.485,0.4]],[[0.271,0.412],[0.485,0.412]],[[0.253,0.424],[0.265,0.569],[0.529,0.569]],[[0.727,0.235],[0.727,0.635]],[[0.337,0.728],[0.337,0.836],[0.742,0.836]]],
+"북":[[0.211,0.258,0.773,0.82],[[0.305,0.236],[0.305,0.419]],[[0.695,0.236],[0.695,0.412]],[[0.305,0.293],[0.695,0.288]],[[0.317,0.431],[0.682,0.425]],[[0.211,0.551],[0.773,0.557]],[[0.492,0.569],[0.492,0.702]],[[0.303,0.693],[0.686,0.693],[0.698,0.82]]],
+"뱀":[[0.242,0.242,0.742,0.852],[[0.242,0.266],[0.242,0.511]],[[0.433,0.266],[0.427,0.511]],[[0.242,0.352],[0.427,0.353]],[[0.254,0.523],[0.415,0.523]],[[0.585,0.248],[0.585,0.529]],[[0.597,0.386],[0.727,0.38]],[[0.733,0.248],[0.727,0.542]],[[0.348,0.665],[0.354,0.84]],[[0.366,0.665],[0.727,0.665],[0.727,0.846]],[[0.36,0.852],[0.715,0.852]]],
+"닭":[[0.242,0.227,0.789,0.852],[[0.248,0.257],[0.474,0.257]],[[0.242,0.263],[0.242,0.493],[0.524,0.481]],[[0.683,0.236],[0.677,0.513]],[[0.677,0.366],[0.789,0.366]],[[0.282,0.621],[0.42,0.615],[0.433,0.705]],[[0.288,0.736],[0.42,0.724]],[[0.288,0.742],[0.294,0.857],[0.483,0.839]],[[0.571,0.621],[0.683,0.615],[0.677,0.844]]],
+"돼":[[0.211,0.227,0.742,0.836],[[0.257,0.278],[0.448,0.272]],[[0.238,0.284],[0.244,0.511],[0.454,0.505]],[[0.351,0.523],[0.351,0.7]],[[0.211,0.712],[0.49,0.7]],[[0.601,0.243],[0.601,0.795]],[[0.601,0.509],[0.73,0.509]],[[0.742,0.242],[0.742,0.827]]],
+"악":[[0.227,0.227,0.789,0.836],[[0.366,0.255],[0.339,0.26],[0.302,0.267],[0.27,0.284],[0.248,0.316],[0.232,0.357],[0.227,0.396],[0.234,0.43],[0.253,0.463],[0.276,0.489],[0.304,0.508],[0.338,0.52],[0.372,0.524],[0.407,0.52],[0.444,0.508],[0.473,0.489],[0.493,0.463],[0.506,0.43],[0.511,0.396],[0.508,0.357],[0.497,0.316],[0.479,0.284],[0.449,0.267],[0.411,0.26],[0.384,0.255]],[[0.68,0.237],[0.68,0.539]],[[0.68,0.386],[0.789,0.38]],[[0.304,0.664],[0.683,0.664],[0.677,0.843]]],
+"상":[[0.227,0.227,0.789,0.852],[[0.384,0.283],[0.375,0.411],[0.236,0.532]],[[0.378,0.379],[0.426,0.44],[0.514,0.507]],[[0.68,0.23],[0.68,0.557]],[[0.68,0.383],[0.789,0.383]],[[0.508,0.664],[0.467,0.665],[0.41,0.668],[0.364,0.678],[0.336,0.701],[0.318,0.732],[0.313,0.761],[0.321,0.787],[0.342,0.812],[0.37,0.832],[0.406,0.844],[0.45,0.851],[0.496,0.853],[0.549,0.851],[0.605,0.844],[0.647,0.832],[0.669,0.812],[0.678,0.788],[0.68,0.761],[0.678,0.73],[0.668,0.697],[0.647,0.672],[0.604,0.663],[0.548,0.663],[0.508,0.664]]],
+"문":[[0.211,0.242,0.773,0.836],[[0.305,0.242],[0.305,0.419]],[[0.317,0.242],[0.695,0.242],[0.695,0.406]],[[0.317,0.431],[0.682,0.425]],[[0.221,0.569],[0.774,0.569]],[[0.504,0.569],[0.51,0.672]],[[0.304,0.744],[0.304,0.836],[0.698,0.836]]],
+"새":[[0.258,0.227,0.742,0.82],[[0.355,0.317],[0.347,0.522],[0.249,0.671]],[[0.349,0.402],[0.361,0.54],[0.507,0.677]],[[0.584,0.241],[0.584,0.793]],[[0.584,0.489],[0.742,0.495]],[[0.742,0.235],[0.742,0.818]]],
+"개":[[0.242,0.227,0.742,0.82],[[0.242,0.3],[0.449,0.319],[0.299,0.662]],[[0.57,0.233],[0.57,0.808]],[[0.582,0.496],[0.742,0.49]],[[0.742,0.22],[0.742,0.82]]],
+"미":[[0.258,0.227,0.711,0.852],[[0.258,0.285],[0.258,0.665]],[[0.271,0.272],[0.506,0.278],[0.506,0.658]],[[0.27,0.683],[0.481,0.677]],[[0.711,0.222],[0.711,0.852]]]};
+
+return {STROKES};
+})();
+const M_order = (() => {
+const { STROKES } = M_strokes;
+const { bone } = M_trace;// 따라 쓰기의 획 순서와 방향. strokes.js의 획을 이 태블릿 글꼴의 글자 자리에 맞춰 화살표와 번호로 그린다.
+
+
+const near = (p, S) => { let b = 9; for (const q of S) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < b) b = d; } return b; };
+const walk = (s, gap) => { // 획을 고른 간격의 점으로
+  const r = [s[0]]; for (let i = 1; i < s.length; i++) { const [a, b] = [s[i - 1], s[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap)); for (let k = 1; k <= n; k++) r.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return r;
+};
+function orderOf(text) { // 칸마다 이어진 획들. 글꼴이 많이 달라 어긋나는 글자는 비워 둔다
+  return [...text].flatMap((ch, c) => {
+    if (!STROKES[ch]) return []; const [bb, ...S] = STROKES[ch], B = bone(ch); if (!B.length) return [];
+    const X = B.map(p => p[0]), Y = B.map(p => p[1]), x0 = Math.min(...X), y0 = Math.min(...Y), kx = (Math.max(...X) - x0) / (bb[2] - bb[0] || 1), ky = (Math.max(...Y) - y0) / (bb[3] - bb[1] || 1);
+    const m = S.map(s => walk(s.map(([x, y]) => [x0 + (x - bb[0]) * (bb[2] - bb[0] < .05 ? 1 : kx), y0 + (y - bb[1]) * (bb[3] - bb[1] < .05 ? 1 : ky)]), .02)), all = m.flat();
+    const off = (P, Q) => P.reduce((t, p) => t + near(p, Q), 0) / P.length; if (off(all, B) > .04 || off(B, all) > .04) return [];
+    const open = l => (l.length > 15 && Math.hypot(l[0][0] - l[l.length - 1][0], l[0][1] - l[l.length - 1][1]) < .05 ? l.slice(0, Math.round(l.length * .9)) : l); // 한 바퀴 도는 획은 끝을 떼어 화살표가 보이게
+    return m.map(open).map((pts, i) => ({ no: i + 1, pts: pts.map(([x, y]) => [x + c, y]) }));
+  });
+}
+// 아직 안 쓴 첫 획. 쓴 점마다 가장 가까운 획에 칠해서, 획의 절반 넘게 칠해졌으면 쓴 것으로 본다(나란히 가까운 획을 헷갈리지 않게)
+function nextOf(order, strokes) {
+  const hit = order.map(o => new Uint8Array(o.pts.length));
+  for (const s of strokes) {
+    const at = order.map(() => []), P = walk(s, .03);
+    for (const p of P) { let b = .13, w = null; order.forEach((o, i) => o.pts.forEach((q, j) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < b) { b = d; w = [i, j]; } })); if (w) at[w[0]].push(w[1]); }
+    at.forEach((l, i) => { if (l.length >= P.length * .2) for (const k of l) for (let j = k - 2; j <= k + 2; j++) if (j >= 0 && j < hit[i].length) hit[i][j] = 1; }); // 끝이 스친 획은 세지 않는다
+  }
+  return hit.findIndex(h => h.reduce((a, x) => a + x, 0) < Math.max(1, h.length * .55));
+}
+const HOT = '#d9480f', COOL = '#4f7fa8';
+function drawOrder(c, order, cell, now, t) { // now: 지금 쓸 획, t: 0~1 점이 가는 자리
+  if (now < 0) return; const R = Math.max(9, cell * .043), marks = [];
+  order.forEach((o, i) => {
+    if (i < now) return; const hot = i === now, P = o.pts.map(([x, y]) => [x * cell, y * cell]), n = P.length, far = Math.min(n - 1, 5), k = Math.hypot(P[far][0] - P[0][0], P[far][1] - P[0][1]) || 1;
+    marks.push({ hot, no: o.no, x: P[0][0] - (P[far][0] - P[0][0]) / k * R * .9, y: P[0][1] - (P[far][1] - P[0][1]) / k * R * .9, cx: Math.floor(o.pts[0][0]) });
+    c.setLineDash([]); c.globalAlpha = hot ? 1 : .55; c.strokeStyle = c.fillStyle = hot ? HOT : COOL; c.lineWidth = cell * (hot ? .016 : .009);
+    c.beginPath(); P.forEach(([x, y], j) => (j ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+    const [ex, ey] = P[n - 1], [bx, by] = P[Math.max(0, n - 4)], a = Math.atan2(ey - by, ex - bx), h = cell * (hot ? .055 : .035); // 화살촉
+    c.beginPath(); c.moveTo(ex + Math.cos(a) * h * .5, ey + Math.sin(a) * h * .5); for (const d of [2.5, -2.5]) c.lineTo(ex + Math.cos(a + d) * h, ey + Math.sin(a + d) * h); c.closePath(); c.fill();
+  });
+  for (let go = 0; go < 12; go++) for (const a of marks) for (const b of marks) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (a !== b && d < R * 2.05) { const m = (R * 2.05 - d) / 2, u = d > .5 ? [dx / d, dy / d] : [0, 1]; a.x -= u[0] * m; a.y -= u[1] * m; b.x += u[0] * m; b.y += u[1] * m; } }
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${R * 1.45}px sans-serif`;
+  for (const m of [...marks].reverse()) { const x = Math.min((m.cx + 1) * cell - R, Math.max(m.cx * cell + R, m.x)), y = Math.min(cell - R, Math.max(R, m.y)); c.globalAlpha = m.hot ? 1 : .8; c.fillStyle = m.hot ? HOT : COOL; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillText(m.no, x, y + R * .08); }
+  c.globalAlpha = 1;
+  if (t !== null) { const P = order[now].pts, p = P[Math.min(P.length - 1, Math.floor(Math.min(1, t * 1.25) * P.length))]; c.fillStyle = '#ffb000'; c.strokeStyle = '#fff'; c.lineWidth = cell * .012; c.beginPath(); c.arc(p[0] * cell, p[1] * cell, cell * .04, 0, 7); c.fill(); c.stroke(); }
+}
+
+return {orderOf, nextOf, drawOrder};
+})();
+const M_voice = (() => {
+// 유치원생에게 하는 말. 같은 말이 이어져도 억양(높이, 빠르기, 끝맺음)과 말씨를 바꾼다.
+// 억양: [첫 높이, 끝 높이, 빠르기, 끝맺음]. 목소리 높이 1이 보통이다.
+const TONES = [
+  [1.05, 1.3, 1, '!'], [1.32, 1.12, 1.08, '!'], [1.15, 1.15, .92, '.'], [.95, 1.2, 1.04, '!'],
+  [1.4, 1.2, 1, '.'], [1.2, 1.42, 1.1, '!'], [1, .9, .9, '.'], [1.25, 1.02, .96, '!'],
+];
+let recent = [];
+function lively(text, rate) { // -> [[글, 빠르기, 높이], ...] 요즘 쓴 억양 셋은 피한다
+  const free = TONES.map((_, i) => i).filter(i => !recent.includes(i)), k = free[Math.floor(Math.random() * free.length)];
+  recent = [...recent, k].slice(-3);
+  const [a, b, r, end] = TONES[k], l = clean(text).match(/[^.!?]+[.!?]*/g)?.map(x => x.trim()).filter(Boolean) || [];
+  return l.map((x, i) => {
+    const p = l.length > 1 ? a + (b - a) * i / (l.length - 1) : (a + b) / 2, j = Math.random() * .08 - .04;
+    return [/\?$/.test(x) ? x : x.replace(/[.!]*$/, end), +(rate * r).toFixed(2), +(p + j).toFixed(2)];
+  });
+}
+// 읽을 때 이상하게 들리는 기호를 뺀다
+const clean = t => String(t).replace(/<[^>]*>/g, ' ').replace(/ - /g, ', ').replace(/['"‘’“”]/g, '').replace(/\s+/g, ' ').trim();
+
+// 맞고 틀린 것(wrote, yes / off, miss, oops, green)은 어느 말을 골라도 맞았는지 틀렸는지가 꼭 들어 있어야 한다
+const LINES = {
+  who: ['누가 공부할까요? 내 이름을 눌러요.', '안녕하세요! 누가 왔나요?'],
+  pin: ['비밀 그림 세 개를 눌러요.', '비밀 그림 세 개, 기억나요?', '나만 아는 그림 세 개를 눌러 봐요.'],
+  pinNum: ['비밀 숫자 네 개를 눌러요.', '나만 아는 숫자 네 개를 눌러 봐요.'],
+  pinNo: ['어, 아니에요. 다시 눌러 볼까요?', '괜찮아요. 처음부터 다시 눌러 봐요.', '한 번 더 천천히 눌러 봐요.'],
+  hello: ['안녕! 오늘은 무엇을 해 볼까요?', '반가워요! 뭐 하고 놀까요?', '왔구나! 같이 놀아요.'],
+  again: ['또 왔네요! 더 해 볼까요?', '와, 더 하고 싶군요! 뭐 할까요?', '좋아요! 이번에는 뭐 할까요?'],
+  pick: ['하고 싶은 것을 눌러 봐요.', '어떤 걸 해 볼까요? 눌러 봐요.', '마음에 드는 걸 골라 봐요.'],
+  twice: ['한 번 더 누르면 시작해요.', '이거 할까요? 한 번 더 눌러요.', '좋으면 한 번 더 눌러요.'],
+  trace: ['노란 점을 따라 써 봐요.', '일번부터 차례대로 써 볼까요?', '노란 점이 가는 대로 천천히 따라 써 봐요.', '주황색 화살표를 따라 써 봐요.'],
+  wrote: ['맞았어요! 참 잘 썼어요!', '딩동댕! 맞았어요!', '맞았어요! 와, 멋지게 썼어요!', '우아, 맞았어요! 예쁜 글자예요!', '그렇지, 맞았어요! 최고예요!', '맞았어요! 다음 글자도 써 봐요.'],
+  off: ['틀렸어요. 흐린 글자 위에 써 볼까요?', '어, 틀렸어요. 글자 밖으로 나갔어요. 흐린 글자 위에 써 봐요.', '틀렸어요. 괜찮아요. 흐린 글자를 잘 보고 써 봐요.'],
+  miss: ['아직 아니에요. 동그라미가 있는 곳도 써 볼까요?', '아직 다 안 썼어요. 동그라미 있는 곳도 써 봐요.', '아직이에요. 조금만 더! 동그라미를 따라가 봐요.'],
+  clear: ['지우고 다시 쓰고 싶으면 지우개를 눌러요.', '다시 쓰고 싶으면 지우개를 눌러 봐요.'],
+  skip: ['다른 글자를 하고 싶으면 화살표를 눌러요.', '어려우면 화살표를 눌러서 넘어가도 돼요.'],
+  skipped: ['괜찮아요. 다음에 또 해 봐요.', '좋아요, 다음 글자로 가요.', '그래요, 이건 나중에 해요.'],
+  yes: ['맞았어요!', '딩동댕! 맞았어요!', '맞았어요! 잘했어요!', '우아, 맞았어요!', '그렇지! 맞았어요!', '맞았어요! 최고예요!', '정답! 맞았어요!', '맞았어요! 똑똑해요!'],
+  oops: ['틀렸어요. 괜찮아요, 다시 해 볼까요?', '아깝다, 틀렸어요. 한 번 더 해 봐요.', '어, 틀렸어요. 다시 볼까요?', '틀렸어요. 천천히 다시 해 봐요.'],
+  green: ['틀렸어요. 초록색이 답이에요. 초록색을 눌러 봐요.', '이번에도 틀렸어요. 괜찮아요. 답은 초록색이에요. 눌러 볼까요?'],
+  rest: ['우아, 벌써 많이 했어요! 더 하고 싶으면 초록 단추를 눌러요.', '정말 잘하고 있어요! 계속하려면 초록 단추를 눌러요.'],
+  restNo: ['쉬고 싶으면 하얀 단추를 눌러요.', '쉬었다 하려면 하얀 단추를 눌러요.'],
+  resume: ['아까 하던 게 있어요. 이어서 하려면 초록 단추를 눌러요.', '하던 거 이어서 할까요? 그럼 초록 단추를 눌러요.'],
+  resumeNo: ['처음부터 하려면 하얀 단추를 눌러요.'],
+  done: ['끝까지 다 했어요! 정말 대단해요!', '우아, 다 했다! 짝짝짝!', '끝! 오늘 정말 멋졌어요!'],
+  redo: ['틀린 걸 다시 해 보려면 별 단추를 눌러요.', '아까 어려웠던 거 다시 해 볼까요? 별 단추예요.'],
+  more: ['한 번 더 하려면 빙글빙글 단추를 눌러요.', '또 하고 싶으면 빙글빙글 단추를 눌러요.'],
+  other: ['다른 걸 하려면 집 단추를 눌러요.', '다른 놀이는 집 단추예요.'],
+  book: ['스티커를 누르면 이름을 말해 줘요.', '스티커를 눌러 봐요. 누구일까요?'],
+};
+// 자꾸 나오는 물음은 말씨도 바꾼다. 묻는 내용은 같다
+const ASK = {
+  '모두 몇 개일까요?': ['모두 몇 개일까요?', '몇 개인지 세어 볼까요?', '하나, 둘, 셋! 모두 몇 개일까요?', '전부 몇 개 있을까요?'],
+  '더 많은 쪽은 어디일까요?': ['더 많은 쪽은 어디일까요?', '어느 쪽이 더 많을까요?', '많은 쪽을 찾아볼까요?'],
+  '더 적은 쪽은 어디일까요?': ['더 적은 쪽은 어디일까요?', '어느 쪽이 더 적을까요?', '적은 쪽을 찾아볼까요?'],
+  '빠진 수는 무엇일까요?': ['빠진 수는 무엇일까요?', '빈칸에는 어떤 수가 올까요?', '어떤 수가 숨었을까요?'],
+  '모두 합하면 몇 개일까요?': ['모두 합하면 몇 개일까요?', '다 더하면 몇 개가 될까요?', '둘을 모으면 몇 개일까요?'],
+  '그림에 맞는 낱말은 무엇일까요?': ['그림에 맞는 낱말은 무엇일까요?', '이 그림은 무엇일까요?', '그림의 이름을 찾아볼까요?'],
+};
+const last = {};
+const any = (key, l) => { let i; do i = Math.floor(Math.random() * l.length); while (l.length > 1 && i === last[key]); last[key] = i; return l[i]; };
+const line = key => any(key, LINES[key]);
+const ask = t => (ASK[t] ? any(t, ASK[t]) : t);
+// 카드 제목을 소리로 읽을 때
+const TITLE = { t2: '기역, 니은, 디귿', t3: '아, 야, 어, 여', t7: '일, 이, 삼. 숫자 쓰기' };
+
+return {TONES, lively, clean, LINES, line, ask, TITLE};
+})();
+const M_app = (() => {
+const { draw, stickers, stickerName, goal, THEMES } = M_friends;
+const { TYPES, make, keyOf, updateStat, mathText, missOf } = M_math;
+const { GRADES, ALL_STEPS, gcd } = M_more;
+const { DECKS, DECKS2, TRACE, SAY } = M_words;
+const { makeBoard, hint, drawQ } = M_draw;
+const { tracer, LEVELS } = M_trace;
+const { orderOf, nextOf, drawOrder } = M_order;
+const { lively, clean, line: pickLine, ask, TITLE } = M_voice;
+
+
+
+
+
+
+
+
+const LEN = 30, app = document.getElementById('app'), native = window.Gom; // native: 태블릿 앱이 주는 저장과 소리
+const $ = (s, r = app) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const copy = x => JSON.parse(JSON.stringify(x));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/* ---------- 저장: 이 태블릿 안에만 ---------- */
+let warned = false;
+const db = {
+  get(k) { try { return JSON.parse(native ? native.load(k) : localStorage.getItem('gomapp.' + k)); } catch { return null; } },
+  set(k, v) {
+    let ok = true; const t = JSON.stringify(v);
+    try { if (native) ok = native.save(k, t); else localStorage.setItem('gomapp.' + k, t); } catch { ok = false; }
+    if (!ok && !warned) { warned = true; modal('기록을 저장하지 못했어요.<br>태블릿에 남은 공간이 있는지 어른이 봐 주세요.', [['알았어요', null]]); }
+  },
+  del(k) { if (native) native.remove(k); else localStorage.removeItem('gomapp.' + k); },
+};
+// set: {pin: 어른 비밀번호, kids: [{id, name, grade, theme, color, mode: 그림|숫자, pin}], prefs}
+const set = { pin: '', kids: [], ...(db.get('set') || {}) }; set.prefs = { rate: .85, notebook: false, ...(set.prefs || {}) };
+const saveSet = () => db.set('set', set);
+// 아이 기록. cur: 하던 공부, bank: 다시 볼 것, stats: 유형별 최근 틀린 비율, last: 지난번에 낸 문제, miss: 틀린 것 기록(지우지 않음)
+const blank = () => ({ stats: {}, cur: { d: {}, h: {}, m: {} }, bank: { d: [], h: [], m: [] }, last: {}, stickers: 0, days: {}, miss: [], lists: [] });
+const loadKid = id => ({ ...blank(), ...(db.get('kid_' + id) || {}) });
+let kid = null, state = blank();
+const save = () => { if (kid) db.set('kid_' + kid.id, state); };
+
+/* ---------- 소리 ---------- */
+let voices = [], spoke = 0, ttsFail = null, utter;
+const synth = window.speechSynthesis;
+const loadVoices = () => { voices = synth ? synth.getVoices().filter(v => /^ko/i.test(v.lang)) : []; };
+if (!native && synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
+let ttsEnd = null, little = false; // little: 글을 못 읽는 아이의 화면. 모든 안내를 말로 하고 억양을 바꾼다
+let mute = false; // 마지막 말이 소리로 나오지 않았나
+window.gomTts = (id, ok) => { if (id === spoke) (ok ? ttsEnd : ttsFail)?.(); };
+function speak(text, slow, fail, end) {
+  const onFail = () => { mute = true; fail?.(); }, onEnd = () => { mute = false; end?.(); };
+  const id = ++spoke, rate = slow ? .55 : set.prefs.rate, parts = little ? lively(text, rate) : [[slow ? text.replace(/ /g, ', ') : text, rate, 1]]; ttsFail = onFail; ttsEnd = onEnd;
+  if (native) return native.say(JSON.stringify(parts), id);
+  if (!synth) return onFail();
+  synth.cancel(); let started = false; const v = voices.find(v => v.localService) || voices[0];
+  utter = parts.map(([t, r, p], i) => { // 변수에 붙들어 두지 않으면 끝났다는 알림이 안 올 때가 있다
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = r; u.pitch = p; if (v) u.voice = v;
+    u.onstart = () => { started = true; }; u.onend = () => { started = true; if (id === spoke && i === parts.length - 1) onEnd(); };
+    u.onerror = e => { started = true; if (id === spoke && !['canceled', 'interrupted'].includes(e.error)) onFail(); }; return u;
+  });
+  setTimeout(() => { if (id === spoke) utter.forEach(u => synth.speak(u)); }, 60); setTimeout(() => { if (id === spoke && !started) onFail(); }, 4000);
+}
+// 다 말하면 then. 소리가 안 나거나 다른 말에 끊겨도 멈춰 있지 않는다
+function tell(text, then, min = 900) {
+  const t0 = Date.now(); let over = false, t; const end = () => { if (over) return; over = true; clearTimeout(t); t = setTimeout(then, Math.max(0, min - (Date.now() - t0))); };
+  t = setTimeout(end, 2500 + clean(text).length * 260); speak(text, false, end, end); return () => { over = true; clearTimeout(t); };
+}
+/* 말로 하는 안내: make()가 [[할 말, 반짝일 곳], ...]을 준다. 한참 가만히 있으면 말을 바꿔 세 번까지 다시 한다 */
+let tour = null, stopTour = null;
+const dark = () => document.querySelectorAll('.glow').forEach(e => e.classList.remove('glow'));
+function guide(make, wait = 350, times = 3) {
+  endGuide(); if (!little) return; const g = tour = { make, left: times, t: 0 };
+  const go = () => {
+    const l = make(); let i = 0;
+    const step = () => { dark(); if (tour !== g) return; if (i >= l.length) return idle(); const [t, sel] = l[i++]; if (sel) document.querySelector(sel)?.classList.add('glow'); stopTour = tell(t, step, 300); };
+    step();
+  };
+  const idle = g.idle = () => { clearTimeout(g.t); if (g.left > 0) g.t = setTimeout(() => { g.left--; go(); }, 15000); };
+  g.t = setTimeout(go, wait);
+}
+function endGuide() { if (tour) clearTimeout(tour.t); tour = null; stopTour?.(); stopTour = null; dark(); }
+addEventListener('pointerdown', () => { if (!tour) return; stopTour?.(); stopTour = null; dark(); tour.idle(); }, true); // 손을 대면 안내를 멈추고 기다린다
+document.addEventListener('visibilitychange', () => { if (document.hidden) { endGuide(); hush(); } });
+const line = k => { const t = pickLine(k); return kid?.theme === 'rabbit' ? t.replace('초록 단추', '보라 단추') : t; };
+const ic = (e, t) => (little ? `<span class="ic" aria-hidden="true">${e}</span>${t}` : t);
+const hush = () => { spoke++; if (native) native.hush(); else synth?.cancel(); };
+let ac;
+function chime(notes, gap = .13, len = .3) {
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    notes.forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * gap;
+      o.frequency.value = f; o.type = 'triangle'; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02);
+    });
+  } catch { /* 소리가 없어도 된다 */ }
+}
+const good = () => chime([659, 880]), dingdong = () => chime([784, 622], .32, .7), nope = () => chime([330, 262], .2, .35); // nope: 틀렸을 때 낮고 부드러운 소리
+
+/* ---------- 화면 도우미 ---------- */
+let leave = null, onKey = null, goBack = null;
+const me = (acc = 'none', mood = 'happy', color = kid?.color ?? 0) => draw(kid?.theme || 'bear', acc, color, mood);
+function screen(html, on = {}) {
+  leave?.(); leave = null; onKey = null; endGuide(); hush(); little = kid?.grade === 'k'; goBack = on.back || on.out || null;
+  document.body.className = (kid ? kid.theme : '') + (little ? ' little' : ''); app.innerHTML = html; app.classList.toggle('fixed', !!$('.study')); scrollTo(0, 0); bind(app, on);
+}
+function bind(root, on) { root.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => on[b.dataset.a]?.(b.dataset.v, b); }); }
+addEventListener('keydown', e => onKey?.(e));
+function modal(html, buttons, pic = '') {
+  document.querySelector('.over')?.remove();
+  const o = document.createElement('div'); o.className = 'over';
+  o.innerHTML = `<div role="dialog" aria-modal="true">${pic ? `<div class="pic">${pic}</div>` : ''}<div>${html}</div><div class="row center">${buttons.map(([t], i) => `<button class="btn ${i ? '' : 'go'}" data-i="${i}">${t}</button>`).join('')}</div></div>`;
+  o.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { if (buttons[b.dataset.i][1]?.(o) !== false) o.remove(); }; });
+  document.body.append(o); return o;
+}
+// 태블릿의 뒤로 단추. 처리했으면 true, 첫 화면이면 false(앱을 내린다)
+window.gomBack = () => { const o = document.querySelector('.over'); if (o) { if (!o.dataset.stay) o.remove(); return true; } if (goBack) { goBack(); return true; } return false; };
+const topBar = (title, extra = '') => `<div class="top"><button class="btn small" data-a="back">${little ? ic('🏠', '뒤로') : '← 뒤로'}</button><h2>${title}</h2>${extra}</div>`;
+const progress = s => { const p = s.i / s.n * 100; return `<div class="top"><button class="btn small" data-a="out">${ic('🏠', '쉬기')}</button><div class="path" role="progressbar" aria-valuenow="${s.i}" aria-valuemax="${s.n}"><div class="road"><i style="width:${p}%"></i></div><div class="me" style="left:${p * .94}%">${me()}</div><div class="pot">${goal(kid.theme)}</div></div><div class="count">${Math.min(s.i + 1, s.n)} / ${s.n}</div></div>`; };
+
+/* ---------- 누가 할까, 비밀번호 ---------- */
+const PICS = ['🍎', '🐟', '⭐', '🌸', '🚗', '🐰', '🎈', '🍄', '⚽'];
+function who() {
+  kid = null;
+  if (!set.pin || !set.kids.length) return setup();
+  screen(`<div class="home"><h1 style="text-align:center">누가 공부할까요?</h1><div class="kids">${set.kids.map(k => `<button class="kid" data-a="kid" data-v="${k.id}"><div class="pic">${draw(k.theme, 'none', k.color)}</div><b>${esc(k.name)}</b><span>${GRADES[k.grade].name}</span></button>`).join('')}</div>
+    <div class="row center"><button class="btn small" data-a="adult">어른 화면</button></div></div>`,
+  { kid: id => { const k = set.kids.find(x => x.id === id); pad({ title: `${esc(k.name)}, 비밀번호를 눌러요`, pic: draw(k.theme, 'none', k.color), mode: k.mode, back: who, talk: k.grade === 'k', done: p => { if (p !== k.pin) return '다시 눌러 볼까요?'; kid = k; state = loadKid(k.id); home(); } }); }, adult: gate });
+  if (set.kids.some(k => k.grade === 'k')) { little = true; guide(() => [[line('who')]], 350, 0); }
+}
+// 비밀번호 판. 그림은 3개, 숫자는 4개. done이 글을 돌려주면 그 글을 보이고 다시 받는다
+function pad({ title, pic = '', mode, back, done, extra = '', talk = false }) {
+  const n = mode === 'pic' ? 3 : 4, keys = mode === 'pic' ? PICS : ['1', '2', '3', '4', '5', '6', '7', '8', '9']; let v = [];
+  screen(`${back ? topBar('') : ''}<div class="pin">${pic ? `<div class="pic">${pic}</div>` : ''}<h2 id="pt">${title}</h2><div class="slots">${'<i></i>'.repeat(n)}</div><div id="pm" class="say" aria-live="polite">${extra}</div>
+    <div class="pinpad">${keys.map((k, i) => `<button class="btn" data-a="k" data-v="${i}">${k}</button>`).join('')}<button class="btn w" data-a="del">지우기</button>${mode === 'pic' ? '' : '<button class="btn" data-a="k" data-v="zero">0</button>'}</div></div>`,
+  { back, del() { v.pop(); show(); }, k(i) {
+    if (v.length >= n) return; v.push(i === 'zero' ? '0' : mode === 'pic' ? String(i) : keys[i]); show();
+    if (v.length === n) setTimeout(() => { const m = done(v.join('')); if (typeof m === 'string') { v = []; show(); $('#pm').textContent = m; if (talk) guide(() => [[line('pinNo')]], 0, 1); } }, 180);
+  } });
+  const show = () => $('.slots').querySelectorAll('i').forEach((s, i) => { s.textContent = i < v.length ? (mode === 'pic' ? PICS[v[i]] : '●') : ''; });
+  if (talk) { little = true; document.body.classList.add('little'); guide(() => [[line(mode === 'pic' ? 'pin' : 'pinNum'), '.pinpad']]); }
+}
+function newPin(title, mode, back, ok) { // 두 번 눌러 확인
+  pad({ title, mode, back, done: a => { pad({ title: '한 번 더 눌러 주세요', mode, back, done: b => { if (a !== b) return '아까와 달라요. 다시 눌러 주세요.'; ok(a); } }); } });
+}
+function setup() {
+  if (!set.pin) return newPin('어른 비밀번호 4자리를 정해 주세요. 꼭 적어 두세요.', 'num', null, p => { set.pin = p; saveSet(); setup(); });
+  kidsEdit(true);
+}
+function gate() {
+  pad({ title: '어른 비밀번호', mode: 'num', back: who, done: p => { if (p !== set.pin) return '비밀번호가 달라요.'; adult(); } });
+  // 잊었을 때: '어른 비밀번호' 글자를 10초 누르고 있으면 새로 정한다(설치 안내에만 적어 둔다)
+  let t; const h = $('#pt'); h.onpointerdown = () => { t = setTimeout(() => newPin('새 어른 비밀번호 4자리', 'num', who, p => { set.pin = p; saveSet(); adult(); }), 10000); }; h.onpointerup = h.onpointerleave = h.onpointercancel = () => clearTimeout(t);
+}
+
+/* ---------- 아이 첫 화면과 고르기 ---------- */
+const G = () => GRADES[kid.grade];
+const SUBS = { d: ['듣고 써 봐요', 'hat'], h: ['', 'star'], m: ['', 'glasses'] };
+function home() {
+  const g = G(), ks = ['d', 'h', 'm'].filter(k => g[k]), n = (state.days[today()] || []).filter(x => x.id !== 'retry').length;
+  const sub = { d: kid.grade === 'k' ? '흐린 글자를 따라 써요' : '듣고 써 봐요', h: kid.grade === 'k' ? '듣고 골라요' : '맞는 말을 골라요', m: kid.grade === 'k' ? '세어 보고 골라요' : '차근차근 풀어요' };
+  screen(`<div class="home">
+    <div class="hello"><div class="pic">${me('leaf')}</div><div><h1>${esc(kid.name)}, 안녕!</h1><p>${n ? `오늘 ${n}번 끝냈어요. 더 해 볼까요?` : '오늘은 무엇을 해 볼까요?'}</p></div></div>
+    <div class="two ${ks.length > 2 ? 'three' : ''}">${ks.map(k => `<button class="big ${k}" data-a="go" data-v="${k}"><div class="pic">${me(SUBS[k][1], 'happy', (kid.color + { d: 1, h: 2, m: 3 }[k]) % 5)}</div><b>${g[k]}</b><span>${sub[k]}</span></button>`).join('')}</div>
+    <div class="row center"><button class="btn honeyb" data-a="book">${ic('📖', `내 스티커 ${state.stickers}개`)}</button><button class="btn small" data-a="back">다른 사람이 할래요</button></div></div>`,
+  { go: menu, book, back: who });
+  const sp = { d: '글자 따라 쓰기', h: '한글 놀이', m: '수 놀이' };
+  guide(() => [[`${kid.name}, ${line(n ? 'again' : 'hello')}`], ...ks.map(k => [sp[k], '.big.' + k]), [line('pick')]]);
+}
+const school = () => state.lists.filter(l => l.items.length).map(l => ({ id: 's:' + l.id, term: '급수표', title: l.title, sub: `문장 ${l.items.length}개`, items: l.items }));
+const decks = () => (kid.grade === 'k' ? TRACE : [...school(), ...(kid.grade === '2' ? DECKS2 : DECKS).map(d => ({ ...d, term: d.now ? '문장' : '낱말' }))]);
+const cards = kind => (kind === 'd' ? decks() : G().steps[kind]);
+function menu(kind) {
+  if (kind === 'd') cleanSchool();
+  const bank = state.bank[kind], cur = state.cur[kind];
+  const card = x => { const s = cur[x.id]?.i ? cur[x.id] : null; return `<button class="card ${s ? 'on' : ''}" data-a="go" data-v="${esc(x.id)}"><b>${little ? ic(ICON[x.id] || '✏️', esc(x.title)) : esc(x.title)}</b><span>${s ? `이어서 하기 · ${s.i}개 했어요` : esc(x.sub || '')}</span>${s ? `<div class="bar"><i style="width:${s.i / s.n * 100}%"></i></div>` : ''}</button>`; };
+  const retry = cur.retry || bank.length ? card({ id: 'retry', title: '틀린 것 다시 하기', sub: `${Math.min(bank.length, LEN)}개 있어요` }) : '';
+  const list = cards(kind), terms = [...new Set(list.map(x => x.term))];
+  let chosen = ''; const name = x => (little && TITLE[x.id]) || x.title;
+  screen(`${topBar(G()[kind])}<div class="decks">${retry}${terms.map(t => `<div class="sect">${t}</div>${list.filter(x => x.term === t).map(card).join('')}`).join('')}</div>`, {
+    back: home, go(id, b) {
+      if (little && chosen !== id) { // 글을 못 읽어도 고를 수 있게, 처음 누르면 이름을 말해 준다
+        chosen = id; app.querySelectorAll('.card').forEach(c => c.classList.toggle('sel', c === b));
+        const t = id === 'retry' ? '틀린 것 다시 하기' : name(list.find(x => x.id === id)); return guide(() => [[`${t}. ${line('twice')}`, '.card.sel']], 0);
+      }
+      const s = cur[id]; if (!s?.i) return start(kind, id); modal(`${s.i}개까지 했어요. 이어서 할까요?`, [['이어서 하기', () => { run(kind, id); }], ['처음부터', () => { start(kind, id); }]], me('none', 'glad')); guide(() => [[line('resume'), '.over .go'], [line('resumeNo'), '.over [data-i="1"]']], 0); },
+  });
+  if (little) { const x = list.find(x => cur[x.id]?.i) || list.find(x => !state.last[x.id]) || list[0]; guide(() => [[line('pick')], [`${name(x)}. 이거 어때요?`, `.card[data-v="${x.id}"]`]]); }
+}
+function cleanSchool() { // 어른이 고치거나 지운 급수표는 다시 볼 것과 하던 공부에도 맞춘다
+  const by = Object.fromEntries(school().map(d => [d.id, d.items])), ok = x => !x.k.startsWith('s:') || by[x.k]?.includes(x.t);
+  state.bank.d = state.bank.d.filter(ok);
+  for (const [id, s] of Object.entries(state.cur.d)) if (!s.items.slice(s.i).every(ok)) delete state.cur.d[id];
+}
+
+/* ---------- 공부 시작과 끝 ---------- */
+const ICON = { retry: '🌟', t1: '가', t2: 'ㄱ', t3: 'ㅏ', t4: '노', t5: '🦋', t6: '🐰', t7: '1', v1: '👂', v2: '👂', v3: '🍎', v4: '🖼️', v5: '🎁', w1: '🖐️', w2: '⚖️', w3: '🔟', w4: '🎈', w5: '🐟', w6: '➕', w7: '➖', w8: '🎁' };
+const isTrace = k => TRACE.some(d => d.id === k);
+function start(kind, id, given) {
+  let s; const bank = state.bank[kind];
+  if (id === 'retry') {
+    const items = given || shuffle(bank).slice(0, LEN); if (!items.length) return menu(kind);
+    s = { n: items.length, i: 0, items: kind === 'd' ? items.map(x => ({ t: x.t, k: x.k })) : items.map(q => ({ q })) };
+  } else if (kind === 'd') {
+    const deck = decks().find(d => d.id === id); if (!deck) return menu('d');
+    const wrong = new Set(bank.filter(x => x.k === id).map(x => x.t)), pool = [...new Set(deck.items)];
+    let list = shuffle([...shuffle(pool.filter(t => wrong.has(t))).slice(0, 12), ...shuffle(pool.filter(t => !wrong.has(t)))].slice(0, LEN));
+    if (deck.trace && !state.last[id]) list = pool.slice(0, LEN); // 처음에는 가나다 차례대로
+    while (list.length < LEN) { let more = shuffle(pool); if (more.length > 1 && more[0] === list[list.length - 1]) more.push(more.shift()); list = [...list, ...more].slice(0, LEN); }
+    s = { n: LEN, i: 0, items: list.map(t => ({ t, k: id })) };
+  } else s = { n: LEN, i: 0, items: [] };
+  state.cur[kind][id] = s; save(); run(kind, id);
+}
+const run = (kind, id) => (kind === 'd' ? dictation(id) : quiz(kind, id));
+function bankSet(kind, key, item, wrong, log = true) {
+  const k = kind === 'd' ? x => x.t : keyOf, b = state.bank[kind].filter(x => k(x) !== key);
+  if (wrong) { b.push(item); if (log) state.miss = [...state.miss, { d: today(), a: kind, t: kind === 'd' ? item.t : mathText(item) }].slice(-2000); }
+  state.bank[kind] = b.slice(-90);
+}
+function finish(kind, id) {
+  const s = state.cur[kind][id], ok = s.items.filter(x => x.r).length, seen = new Set(), full = id !== 'retry', list = stickers(kid.theme);
+  const wrong = s.items.filter(x => x.r === false).map(x => (kind === 'd' ? { t: x.t, k: x.k } : x.q)).filter(x => { const k = kind === 'd' ? x.t : keyOf(x); return !seen.has(k) && seen.add(k); });
+  delete state.cur[kind][id]; let st = null;
+  if (full) { st = list[state.stickers % list.length]; state.stickers++; state.last[id] = kind === 'd' ? [1] : s.items.map(x => keyOf(x.q)); }
+  const log = (state.days[today()] ||= []); log.push({ a: kind, id, n: s.n, ok }); save();
+  const times = log.filter(x => x.a === kind && x.id === id).length;
+  chime([523, 659, 784, 1047]);
+  screen(`<div class="done"><div class="pic">${full ? me(st[0], 'glad', st[1]) : me('heart', 'glad')}</div>
+    <h1>${full ? '끝까지 다 했어요!' : '다시 해 보다니 멋져요!'}</h1>
+    <p>${full ? `${stickerName(kid.theme, st)} 스티커를 받았어요.${times > 1 ? ` 오늘 ${times}번째예요!` : ''}` : `${s.n}개를 다시 해 봤어요.`}<br>${ok === s.n ? '전부 맞았어요!' : `${ok}개 맞았어요. ${wrong.length}개는 다시 해 볼까요?`}</p>
+    <div class="row center">${wrong.length ? '<button class="btn go" data-a="again">' + ic('🌟', '틀린 것 다시 하기') + '</button>' : ''}${full ? `<button class="btn ${wrong.length ? 'honeyb' : 'go'}" data-a="more">${ic('🔁', '한 번 더 하기')}</button>` : ''}<button class="btn" data-a="menu">${ic('🏠', '다른 것 하기')}</button><button class="btn" data-a="book">${ic('📖', '스티커 보기')}</button></div></div>`,
+  { again: () => start(kind, 'retry', wrong), more: () => start(kind, id), menu: () => menu(kind), book, back: home });
+  let first = true;
+  guide(() => [...(first ? [[`${line('done')}${full ? ` ${stickerName(kid.theme, st)} 스티커를 받았어요!` : ''}`, '.done .pic']] : []), ...(first = false, wrong.length ? [[line('redo'), '[data-a=again]']] : []), ...(full ? [[line('more'), '[data-a=more]']] : []), [line('other'), '[data-a=menu]']], 900);
+}
+function rest(s, next, kind) { // 10개마다 숨 고르기
+  if (s.i < s.n && s.i % 10 === 0 && s.n === LEN) { const o = modal(`벌써 ${s.i}개나 했어요!<br>조금 쉬었다 해도 돼요.`, [['계속 하기', next], ['쉬었다 하기', () => { menu(kind); }]], me('party', 'glad')); o.dataset.stay = 1; guide(() => [[line('rest'), '.over .go'], [line('restNo'), '.over [data-i="1"]']], 200); } else next();
+}
+
+/* ---------- 받아쓰기와 따라 쓰기 ---------- */
+function dictation(id) {
+  const s = state.cur.d[id]; if (s.i >= s.n) return finish('d', id);
+  const it = s.items[s.i]; if (isTrace(it.k)) return traceIt(id, s, it);
+  let shown = !!s.show, board = null;
+  const failed = () => { const w = $('#warn'); if (w && !shown) w.style.visibility = 'visible'; }, say = slow => speak(it.t, slow, failed);
+  const mark = ok => {
+    if (it.r === false) { const j = state.miss.map(x => x.a + x.t).lastIndexOf('d' + it.t); if (j >= 0) state.miss.splice(j, 1); } // 앞 문제로 돌아와 다시 매길 때
+    it.r = ok; bankSet('d', it.t, { t: it.t, k: it.k }, !ok); s.i++; s.show = false; save(); if (ok) good();
+    if (s.i >= s.n) return finish('d', id); rest(s, () => dictation(id), 'd');
+  };
+  const page = () => {
+    const note = set.prefs.notebook;
+    screen(`${progress(s)}<div class="study"><div class="row center"><button class="btn honeyb" data-a="say">다시 듣기</button><button class="btn" data-a="slow">천천히 듣기</button>
+        <button class="btn small" id="warn" data-a="peek" style="visibility:hidden">소리가 안 나요</button><span style="flex:1"></span><button class="btn small" data-a="mode">${note ? '화면에 쓸래요' : '공책에 쓸래요'}</button>
+        ${note ? '' : '<button class="btn small" data-a="undo">한 획 지우기</button><button class="btn small" data-a="clear">모두 지우기</button>'}</div>
+      <div id="ans"></div><div class="pad">${note ? `<div class="note"><div class="pic">${me('leaf')}</div>잘 듣고 공책에 써 보세요.</div>` : '<canvas></canvas>'}</div><div class="row" id="foot"></div></div>`, {
+      peek: () => modal(`어른이 소리 내어 읽어 주세요.<br><b style="font-size:2rem">${esc(it.t)}</b>`, [['가리기', null]]),
+      out: () => menu('d'), say: () => say(false), slow: () => say(true), mode() { set.prefs.notebook = !note; saveSet(); page(); }, undo: () => board?.undo(), clear: () => board?.clear() });
+    foot(); if (!note) { board = makeBoard($('.pad'), $('canvas'), it.t); leave = board.off; } else board = null;
+  };
+  const foot = () => {
+    $('#ans').innerHTML = shown ? `<div class="answer">${esc(it.t).replace(/ /g, '<i>∨</i>')}</div>` : '';
+    $('#foot').innerHTML = shown ? '<button class="btn mark go" data-a="ok">맞았어요</button><button class="btn mark honeyb" data-a="no">다시 해 볼래요</button>'
+      : `${s.i ? '<button class="btn small" data-a="prev">앞 문제로</button>' : ''}<button class="btn mark go" data-a="show">다 썼어요. 정답 보기</button>`;
+    bind($('#foot'), { show() { shown = true; s.show = true; save(); $('#warn').style.visibility = 'hidden'; foot(); board?.fit(); }, ok: () => mark(true), no: () => mark(false), prev() { s.i--; s.show = true; save(); dictation(id); } });
+  };
+  page(); if (!shown) setTimeout(() => { if (state.cur.d[id] === s && s.items[s.i] === it && $('.study')) say(false); }, 350);
+}
+function traceIt(id, s, it) {
+  const word = SAY[it.t] || it.t, say = () => speak(word, false), rule = LEVELS[kid.level] || LEVELS.easy, test = tracer(it.t, rule); let t1, t2, t3, quit, done = false, board, tries = 0;
+  const next = () => { if (state.cur.d[id] !== s) return; if (s.i >= s.n) finish('d', id); else rest(s, () => dictation(id), 'd'); };
+  const go = ok => { if (done) return; done = true; endGuide(); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); it.r = ok; bankSet('d', it.t, { t: it.t, k: it.k }, !ok, false); s.i++; save(); };
+  const msg = t => { const e = $('#tm'); if (e) e.textContent = t; };
+  const order = orderOf(it.t); let seen = null, at = 0; // 획 순서 안내: 쓴 만큼 다음 획으로 넘어간다
+  const on = {
+    guide(c, cell, st, t) { const k = st.length + '.' + (st[st.length - 1]?.length || 0); if (k !== seen) { seen = k; at = nextOf(order, st); } drawOrder(c, order, cell, at, t); },
+    down() { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); },
+    up(st) {
+      if (done || !st.length) return;
+      t1 = setTimeout(() => { // 손을 떼고 잠깐 기다린 뒤 본다
+        const r = test(st);
+        if (r.ok) { go(true); board.done(); msg('띵동! 참 잘 썼어요!'); dingdong(); t2 = setTimeout(() => { quit = tell(line('wrote'), next, 700); }, 850); return; }
+        t2 = setTimeout(() => { if (r.stray > rule.rms) msg('흐린 글자 위에 써 볼까요? 지우고 다시 해도 돼요.'); else { msg('동그라미가 있는 곳도 써 볼까요?'); board.show(r.miss); } }, 1500);
+        t3 = setTimeout(() => { tries++; const o = r.stray > rule.rms ? 'off' : 'miss'; if (o === 'off') nope(); guide(() => [[line(o)], ...(tries > 2 ? [[line('clear'), '[data-a=clear]'], [line('skip'), '[data-a=skip]']] : [])], 0); }, 3000); // 쓰는 중에 말로 끊지 않게 더 기다린다
+      }, 450);
+    },
+  };
+  screen(`${progress(s)}<div class="study"><div class="row center"><button class="btn honeyb" data-a="say">${ic('🔊', '다시 듣기')}</button><span class="say" id="tm" aria-live="polite" style="flex:1">흐린 글자를 따라 써 보세요.</span><button class="btn" data-a="undo">${ic('↩️', '한 획 지우기')}</button><button class="btn" data-a="clear">${ic('🧽', '모두 지우기')}</button><button class="btn small" data-a="skip">${ic('➡️', '넘어가기')}</button></div>
+    <div class="pad"><canvas></canvas></div></div>`, { out: () => menu('d'), say, undo: () => { if (!done) { on.down(); board.undo(); } }, clear: () => { if (!done) { on.down(); board.clear(); } }, skip: () => { if (!done) { go(false); quit = tell(line('skipped'), next, 300); } } });
+  board = makeBoard($('.pad'), $('canvas'), it.t, on); leave = () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); quit?.(); board.off(); };
+  let n = 0; guide(() => (n++ || s.i % 10 === 0 ? [[`${word}. ${line('trace')}`]] : [[word]]));
+}
+
+/* ---------- 문제 풀기 ---------- */
+const fracHtml = (w, n, d) => `<span class="fr">${w ? `<b>${w}</b>` : ''}<span><b>${n}</b><em>${d}</em></span></span>`;
+const rich = (t, box = '') => esc(t).replace(/\{(?:(\d+) )?(\d+|□)\/(\d+|□)\}/g, (_, w, n, d) => fracHtml(w, n, d)).replace(/\[u\]/g, '<u>').replace(/\[\/u\]/g, '</u>').replace(/[□○]/g, () => box);
+const pics = l => `<div class="cnt">${l.map(([e, n, x = 0]) => `<div>${Array.from({ length: n }, (_, i) => (i >= n - x ? `<s>${e}</s>` : `<span>${e}</span>`)).join('')}</div>`).join('')}</div>`;
+const CHEER = ['맞았어요!', '잘했어요!', '멋져요!', '바로 그거예요!', '최고예요!'];
+function quiz(kind, id) {
+  const s = state.cur[kind][id]; if (s.i >= s.n) return finish(kind, id);
+  if (!s.items[s.i]) { const st = ALL_STEPS.find(x => x.id === id); s.items.push({ q: copy(make(st.plan ? [st.plan[s.i]] : st.types, state.stats, s.items.map(x => keyOf(x.q)), state.last[id])) }); save(); }
+  const it = s.items[s.i], q = it.q, old = q.v === 'expr' || q.v === 'gather' || q.v === 'split', type = q.v === 'pick' || q.v === 'set' ? 'pick' : 'num';
+  let busy = false, told = false;
+  const say = t => { const e = $('.say'); if (e) e.textContent = t; };
+  const next = () => { if (state.cur[kind][id] !== s) return; if (s.i >= s.n) finish(kind, id); else rest(s, () => quiz(kind, id), kind); };
+  const first = ok => { if (it.r === undefined) { it.r = ok; state.stats[q.t] = updateStat(state.stats[q.t], !ok); bankSet(kind, keyOf(q), q, !ok); } };
+  const help = () => { const h = $('#hint'); h.className = old ? 'hint' : 'hint t'; h.innerHTML = old ? hint(q) : rich(q.help); };
+  const reveal = () => { const h = $('#hint'); if (q.lines) { h.className = 'hint t'; h.innerHTML = `<ol class="lines">${q.lines.map(l => `<li>${rich(l)}</li>`).join('')}</ol>`; } else help(); };
+  const right = paint => { busy = true; endGuide(); first(true); s.i++; save(); paint(); say(CHEER[Math.floor(Math.random() * CHEER.length)]); good(); if (little) { let quit; const t = setTimeout(() => { quit = tell(line('yes'), next, 600); }, 350); leave = () => { clearTimeout(t); quit?.(); }; return; } const t = setTimeout(next, it.r === false || q.word ? 1500 : 900); leave = () => clearTimeout(t); };
+  const wrong = (soft, tell, note) => { if (it.r === undefined) { first(false); save(); soft(); say(note || '괜찮아요. 도움말을 보고 다시 해 볼까요?'); help(); } else { busy = told = true; s.i++; save(); reveal(); tell(); } };
+  if (type === 'pick') return choose(); return pad10();
+
+  function pad10() { // 숫자판
+    const fr = q.in === 'frac', dot = q.in === 'dec'; let v = ['', '', ''], at = fr ? 1 : 0; const max = old ? (q.nums[0] > 9 && q.nums[1] > 9 ? 3 : 2) : Math.max(2, q.ans.length + 1);
+    screen(`${progress(s)}<div class="calc"><div class="q"><div class="say" aria-live="polite"></div><div id="q"></div><div id="hint"></div></div>
+      <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="btn" data-a="n" data-v="${n}">${n}</button>`).join('')}<button class="btn word del" data-a="del">지우기</button><button class="btn" data-a="n" data-v="0">0</button>${dot ? '<button class="btn" data-a="n" data-v=".">.</button>' : ''}<button class="btn word go" data-a="ok" ${dot ? 'style="grid-column:1/-1;order:3"' : ''}>확인</button></div></div>`,
+    { out: () => menu(kind), n: put, del, ok: check });
+    const okb = $('.keys .go');
+    const box = cls => (!fr ? `<span class="box ${cls}">${v[0] === '' ? '?' : v[0]}</span>` : cls === 'tell' ? `<span class="box tell">${rich(q.ans)}</span>`
+      : `<span class="fin">${[0, 1, 2].map(i => `<button data-s="${i}" class="${i === at && !busy ? 'sel' : ''}" aria-label="${['자연수', '분자', '분모'][i]}">${v[i]}</button>`).reduce((a, b, i) => (i === 0 ? b : i === 1 ? a + '<span>' + b + '<i></i>' : a + b + '</span>'), '')}</span>`);
+    function show(cls = '') {
+      $('#q').innerHTML = old ? drawQ(q, v[0], cls) : `<div class="txt ${q.p.length > 17 ? 'long' : ''}">${rich(q.p, box(cls))}</div>`;
+      $('#q').querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { if (!busy) { at = +b.dataset.s; show(); } }; }); okb.disabled = !told && v.every(x => x === '');
+    }
+    function put(n) { if (busy) return; const x = v[at]; if (n === '.' ? x.includes('.') || x === '' : x.length >= (fr ? 4 : max)) return; v[at] = x === '0' && n !== '.' ? n : x + n; show(); }
+    function del() { if (busy) return; if (fr && v[at] === '' && at === 2) at = 1; else v[at] = v[at].slice(0, -1); show(); }
+    function check() {
+      if (told) { told = false; return next(); }
+      if (busy || v.every(x => x === '')) return;
+      if (fr && v[1] !== '' && v[2] === '') { at = 2; return show(); }
+      if (fr && v[1] === '' && v[2] !== '') { at = 1; return show(); }
+      const [n, d] = fr ? (v[1] === '' ? [+v[0], 1] : [+v[0] * +v[2] + +v[1], +v[2]]) : [];
+      const same = fr ? d > 0 && n * q.f[1] === d * q.f[0] : Number(v[0]) === Number(q.ans), low = !q.low || (same && gcd(n, d) === 1);
+      if (fr && same && !low) { say('값은 맞았어요! 더 나눌 수 있을까요?'); return; }
+      if (same) return right(() => show('ok'));
+      const slip = q.slip && (v[0] !== '' && +v[0] === q.slip[0] ? '괄호 안을 가장 먼저 계산해 보세요.' : +v[0] === q.slip[1] ? '곱하기와 나누기를 더하기와 빼기보다 먼저 해요.' : '');
+      wrong(() => { v = ['', '', '']; at = fr ? 1 : 0; show(); }, () => { if (!fr) v[0] = String(q.ans); okb.textContent = '다음'; show('tell'); say('이렇게 풀어요. 다음에 또 해 봐요!'); }, slip);
+    }
+    onKey = e => { if (document.querySelector('.over')) return; if (/^\d$/.test(e.key) || (dot && e.key === '.')) put(e.key); else if (e.key === 'Backspace') del(); else if (e.key === 'Enter') { e.preventDefault(); check(); } };
+    show(); if (it.r === false) help();
+    say(it.r === false ? '도움말을 보고 다시 해 볼까요?' : old ? (q.v === 'gather' ? '모으면 몇일까요?' : q.v === 'split' ? '가르면 몇일까요?' : '빈칸에 알맞은 수는?') : fr ? '칸을 눌러 분자와 분모를 써요.' : '빈칸에 알맞은 수는?');
+  }
+  function choose() { // 보기에서 고르기
+    const many = q.v === 'set', ear = !!q.say, on = new Set();
+    const opt = (o, i) => `<button class="btn ${q.emoji ? 'e' : ''}" data-a="o" data-v="${i}">${Array.isArray(o) ? pics([o]) : esc(o)}</button>`;
+    screen(`${progress(s)}<div class="quiz"><div class="row center">${ear ? '<button class="btn honeyb" data-a="say">' + ic('🔊', '다시 듣기') + '</button><button class="btn small" id="warn" data-a="peek" style="display:none">소리가 안 나요</button>' : ''}<div class="say" aria-live="polite"></div></div>
+      ${q.big ? `<div class="bigpic">${q.big}</div>` : ''}${q.pics ? pics(q.pics) : ''}<div class="txt ${q.p.length > 17 ? 'long' : ''}">${rich(q.p, '<span class="box">?</span>')}</div><div id="hint"></div>
+      <div class="opts ${many ? 'set' : 'n' + q.opts.length}">${q.opts.map(opt).join('')}</div>${many ? '<button class="btn mark go" data-a="ok" style="flex:none;min-width:14rem">확인</button>' : ''}${many ? '' : '<button class="btn go" data-a="nx" style="visibility:hidden">다음</button>'}</div>`,
+    { out: () => menu(kind), say: talk, peek: () => modal(`어른이 소리 내어 읽어 주세요.<br><b style="font-size:2rem">${esc(q.ear || q.say)}</b>`, [['가리기', null]]), nx: () => { if (told) { told = false; next(); } },
+      o(i, b) {
+        if (told && little && +i === q.ans) { told = false; return next(); }
+        if (busy) return;
+        if (many) { on.has(+i) ? on.delete(+i) : on.add(+i); b.classList.toggle('on'); return; }
+        if (+i === q.ans) return right(() => b.classList.add('ok'));
+        b.classList.add('no'); b.disabled = true; wrong(() => { if (little) { nope(); let n = 0; guide(() => [...(n++ ? [] : [[line('oops')]]), [q.help, '#hint'], [ask(q.say)]], 450); } else if (ear) talk(); }, () => { if (little) { nope(); guide(() => [[line('green'), '.opts .ok']], 450); } bt()[q.ans].classList.add('ok'); $('[data-a=nx]').style.visibility = ''; say('초록색이 답이에요. 다음에 또 해 봐요!'); });
+      },
+      ok(_, b) {
+        if (told) { told = false; return next(); } if (busy || !on.size) return;
+        const pickd = [...on].map(i => q.opts[i]), extra = pickd.filter(x => !q.all.includes(x)).length, less = q.all.length - (pickd.length - extra), mark = () => bt().forEach((e, i) => { e.classList.remove('on'); if (q.all.includes(q.opts[i])) e.classList.add('ok'); });
+        if (!extra && !less) return right(mark);
+        wrong(() => {}, () => { mark(); b.textContent = '다음'; say('초록색이 답이에요. 다음에 또 해 봐요!'); }, extra ? `아닌 것이 ${extra}개 있어요.${less ? ` 더 찾을 것도 ${less}개 있어요.` : ''}` : `잘 골랐어요! 더 찾을 것이 ${less}개 있어요.`);
+      } });
+    const bt = () => [...$('.opts').children]; function talk() { speak(little ? ask(q.say) : q.say, false, () => { const w = $('#warn'); if (w) w.style.display = ''; }); }
+    say(it.r === false ? '다시 해 볼까요?' : many ? '맞는 것을 모두 눌러요.' : ear ? '' : '맞는 말을 골라요.'); if (it.r === false) help();
+    if (little) { guide(() => [[ask(q.say)]]); setTimeout(() => { if (s.items[s.i] === it && $('#warn') && mute) $('#warn').style.display = ''; }, 5000); }
+    else if (ear) setTimeout(() => { if (s.items[s.i] === it && $('.quiz')) talk(); }, 350);
+  }
+}
+
+/* ---------- 스티커 ---------- */
+function book() {
+  const list = stickers(kid.theme), n = state.stickers, total = Math.max(list.length, n + 1), from = Math.max(0, total - 200);
+  screen(`${topBar(`내 스티커 ${n}개`)}<div class="book">${Array.from({ length: total - from }, (_, j) => { const i = from + j, t = list[i % list.length]; return i < n ? `<div ${little ? `data-a="st" data-v="${stickerName(kid.theme, t)}"` : ''}>${me(t[0], 'glad', t[1])}${stickerName(kid.theme, t)}</div>` : `<div class="no">${i + 1}</div>`; }).join('')}</div>`, { back: home, st: t => guide(() => [[t + '!']], 0, 0) });
+  guide(() => [[`스티커가 ${n}개 있어요! ${n ? line('book') : '공부를 끝내면 하나씩 받아요.'}`]], 350, 1);
+}
+
+/* ---------- 어른 화면 ---------- */
+function kidsEdit(firstTime) {
+  kid = null;
+  const fresh = (grade, theme, color, mode) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', grade, theme, color, mode, pin: '' });
+  let draft = set.kids.length ? copy(set.kids) : [fresh('k', 'dino', 0, 'pic'), fresh('1', 'bear', 0, 'num'), fresh('4', 'rabbit', 0, 'num')];
+  const page = (msg = '') => {
+    screen(`${firstTime ? '<div class="top"><h2>아이들 정하기</h2></div>' : topBar('아이들 바꾸기')}<div class="panel"><p>이름을 적고 비밀번호를 정해 주세요. 3월에 새 학년이 되면 여기서 학년만 바꾸면 돼요. 기록과 스티커는 그대로 남아요.</p>
+      ${draft.map((k, i) => `<div class="kidrow"><div class="pic">${draw(k.theme, 'none', k.color)}</div><div style="display:flex;flex-direction:column;gap:.6rem"><input type="text" data-n="${i}" value="${esc(k.name)}" placeholder="이름" maxlength="8" aria-label="이름"><div class="row">
+        <select data-g="${i}" aria-label="학년">${['k', '1', '2', '4', '5'].map(g => `<option value="${g}" ${g === k.grade ? 'selected' : ''}>${GRADES[g].name}</option>`).join('')}</select>
+        <select data-t="${i}" aria-label="친구">${Object.entries(THEMES).map(([t, n]) => `<option value="${t}" ${t === k.theme ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn small" data-a="color" data-v="${i}">색 바꾸기</button>
+        <button class="btn small ${k.pin ? '' : 'honeyb'}" data-a="pin" data-v="${i}">${k.pin ? '비밀번호 바꾸기' : '비밀번호 정하기'}</button><button class="btn small" data-a="del" data-v="${i}">빼기</button></div></div></div>`).join('')}
+      <div class="row"><button class="btn small" data-a="add">아이 더하기</button><button class="btn go" data-a="save">저장</button><span aria-live="polite">${msg}</span></div></div>`, {
+      back: firstTime ? null : () => adult(), add() { draft.push(fresh('1', 'bear', draft.length % 5, 'num')); page(); }, color(i) { draft[i].color = (draft[i].color + 1) % 5; page(); },
+      pin(i) { const k = draft[i]; modal('어떤 비밀번호로 할까요?', [['그림 3개', () => { ask('pic'); }], ['숫자 4개', () => { ask('num'); }]]); const ask = mode => newPin(`${esc(k.name || '아이')} 비밀번호를 정해요`, mode, () => page(), p => { k.mode = mode; k.pin = p; page('비밀번호를 정했어요. 저장을 눌러 주세요.'); }); },
+      del(i) { const k = draft[i], drop = () => { draft.splice(i, 1); page(); }; if (set.kids.some(x => x.id === k.id)) modal(`${esc(k.name)}의 기록과 스티커도 모두 지워져요.<br>저장을 누르면 되돌릴 수 없어요.`, [['그대로 두기', null], ['빼기', drop]]); else drop(); },
+      save() {
+        draft.forEach(k => { k.name = k.name.trim(); });
+        if (!draft.length) return page('아이가 한 명은 있어야 해요.'); if (draft.some(k => !k.name)) return page('이름을 모두 적어 주세요. 쓰지 않을 아이는 빼 주세요.'); if (draft.some(k => !k.pin)) return page('비밀번호를 모두 정해 주세요.');
+        for (const k of set.kids) if (!draft.some(x => x.id === k.id)) db.del('kid_' + k.id);
+        set.kids = draft; saveSet(); firstTime ? who() : adult();
+      } });
+    app.querySelectorAll('[data-n]').forEach(e => { e.oninput = () => { draft[e.dataset.n].name = e.value; }; });
+    app.querySelectorAll('[data-g]').forEach(e => { e.onchange = () => { draft[e.dataset.g].grade = e.value; }; });
+    app.querySelectorAll('[data-t]').forEach(e => { e.onchange = () => { draft[e.dataset.t].theme = e.value; page(); }; });
+  };
+  page();
+}
+function adult(id = set.kids[0].id, msg = '') {
+  kid = null; const k = set.kids.find(x => x.id === id), st = loadKid(id), draft = copy(st.lists), g = GRADES[k.grade]; let dirty = false;
+  const kn = { d: k.grade === 'k' ? '따라 쓰기' : '받아쓰기', h: k.grade === 'k' ? '한글 놀이' : '맞춤법', m: '셈·수학' };
+  const names = { retry: '틀린 것 다시', ...Object.fromEntries([...TRACE, ...DECKS, ...DECKS2, ...ALL_STEPS].map(x => [x.id, x.title])), ...Object.fromEntries(st.lists.map(l => ['s:' + l.id, l.title])) };
+  const weak = Object.entries(st.stats).filter(([t, v]) => TYPES[t] && v >= .15).sort((a, b) => b[1] - a[1]).slice(0, 6), days = Object.entries(st.days).sort().reverse().slice(0, 14), md = [...new Set(st.miss.map(x => x.d))].sort().reverse().slice(0, 14);
+  const row = (d, a) => { const l = missOf(st.miss, d).filter(x => x.a === a); return l.length ? `<tr><td>${d}</td><td>${kn[a]}</td><td>${l.map(x => esc(x.t) + (x.c > 1 ? ` (${x.c}번)` : '')).join('<br>')}</td></tr>` : ''; };
+  const away = f => { if (dirty) modal('저장하지 않은 급수표가 있어요.', [['계속 고치기', null], ['그냥 나가기', () => { f(); }]]); else f(); };
+  screen(`${topBar('어른 화면')}<div class="tabs">${set.kids.map(x => `<button class="btn small ${x.id === id ? 'on' : ''}" data-a="tab" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+    <div class="panel"><h2>${esc(k.name)}의 공부 기록</h2>${days.length ? `<table>${days.map(([d, l]) => l.map((x, i) => `<tr><td>${i ? '' : d}</td><td>${kn[x.a]}</td><td>${esc(names[x.id] || '급수표')}</td><td>${x.n}개 중 ${x.ok}개</td></tr>`).join('')).join('')}</table>` : '<p>아직 끝낸 공부가 없어요.</p>'}
+      ${weak.length ? `<p>요즘 자주 틀리는 것: ${weak.map(([t]) => TYPES[t].name).join(', ')}. 섞어서 풀 때 더 자주 나와요.</p>` : ''}</div>
+    <div class="panel"><h2>틀린 것 기록</h2>${md.length ? `<p>다시 해서 맞아도 여기에는 남아요. [ ] 안이 답이에요.</p><table class="miss">${md.map(d => row(d, 'd') + row(d, 'h') + row(d, 'm')).join('')}</table>` : '<p>아직 틀린 것이 없어요.</p>'}</div>
+    ${g.d && k.grade !== 'k' ? `<div class="panel"><h2>학교 급수표</h2><p>한 줄에 문장 하나씩 적어 주세요. 띄어쓰기와 마침표도 적은 그대로 정답으로 나와요.</p><div id="lists"></div><div class="row"><button class="btn small" data-a="add">급수 추가</button><button class="btn small go" data-a="save">저장</button><span aria-live="polite">${msg}</span></div></div>` : ''}
+    ${k.grade === 'k' ? `<div class="panel"><h2>따라 쓰기 기준</h2><div class="tabs" style="margin:0">${Object.entries(LEVELS).map(([v, l]) => `<button class="btn small ${v === (k.level || 'easy') ? 'on' : ''}" data-a="level" data-v="${v}">${l.name}</button>`).join('')}</div><p>느슨하게: 비슷하게만 써도 띵동이 나요. 보통: 다른 글자로 보이면 안 돼요. 꼼꼼하게: 또박또박 써야 해요. 공부 기록에서 맞은 수는 스스로 띵동까지 간 글자 수이고, 나머지는 넘어가기를 누른 글자예요.</p></div>` : ''}
+    <div class="panel"><h2>소리</h2><p id="v"></p>${k.grade === 'k' ? '<p>유치원생에게는 모든 안내를 말로 하고, 같은 말도 억양을 바꿔서 해요. 소리 들어 보기를 여러 번 눌러 들어 보세요.</p>' : ''}<div class="row"><button class="btn small" data-a="test">소리 들어 보기</button><button class="btn small" data-a="rate" data-v="-0.1">더 느리게</button><button class="btn small" data-a="rate" data-v="0.1">더 빠르게</button><span id="rate"></span>${native ? '<button class="btn small" data-a="voice">태블릿 음성 설정 열기</button>' : ''}</div></div>
+    <div class="panel"><h2>설정</h2><div class="row"><button class="btn small" data-a="kids">아이들, 학년, 비밀번호 바꾸기</button><button class="btn small" data-a="pin">어른 비밀번호 바꾸기</button><button class="btn small" data-a="reset">${esc(k.name)}의 기록 모두 지우기</button></div><p>기록은 이 태블릿 안에만 있어요. ${native ? '앱을 지우면' : '크롬에서 인터넷 사용 기록의 "쿠키 및 사이트 데이터"를 지우면'} 기록도 지워져요.</p></div>`, {
+    back: () => away(who), tab: x => away(() => adult(x)), kids: () => away(() => kidsEdit(false)), pin: () => away(() => newPin('새 어른 비밀번호 4자리', 'num', () => adult(id), p => { set.pin = p; saveSet(); adult(id); })),
+    level: v => { k.level = v; saveSet(); app.querySelectorAll('[data-a=level]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }, voice: () => native.voiceSettings(), test: () => { little = k.grade === 'k'; speak(little ? '안녕! 같이 놀아요.' : '안녕하세요. 함께 공부해요.', false, () => { $('#v').textContent = '소리가 나오지 않았어요. 태블릿 설정에서 한국어 음성을 확인해 주세요.'; }); little = false; },
+    rate(v) { set.prefs.rate = Math.min(1.2, Math.max(.5, +(set.prefs.rate + +v).toFixed(2))); saveSet(); rate(); },
+    reset: () => modal(`${esc(k.name)}의 스티커와 기록을 모두 지울까요?<br>되돌릴 수 없어요. 급수표는 남아요.`, [['그대로 두기', null], ['모두 지우기', () => { db.set('kid_' + id, { ...blank(), lists: st.lists }); adult(id); }]]),
+    add() { draft.push({ id: Date.now().toString(36), title: `${draft.length + 1}급`, items: [] }); dirty = true; render(); },
+    save() { st.lists = draft.map(l => ({ ...l, title: l.title.trim() || '급수표', items: l.items.map(t => t.trim().replace(/\s+/g, ' ')).filter(Boolean) })); db.set('kid_' + id, st); dirty = false; adult(id, '저장했어요.'); } });
+  const rate = () => { $('#rate').textContent = `지금 빠르기 ${Math.round(set.prefs.rate * 100)}%`; };
+  const render = () => {
+    if (!$('#lists')) return;
+    $('#lists').innerHTML = draft.map((l, i) => `<div class="lst"><div class="row" style="flex-wrap:nowrap"><input type="text" data-t="${i}" value="${esc(l.title)}" aria-label="급수 이름" maxlength="20"><button class="btn small" data-a="del" data-v="${i}" style="white-space:nowrap">지우기</button></div><textarea data-i="${i}" aria-label="문장">${esc(l.items.join('\n'))}</textarea></div>`).join('');
+    $('#lists').querySelectorAll('[data-t]').forEach(e => { e.oninput = () => { draft[e.dataset.t].title = e.value; dirty = true; }; });
+    $('#lists').querySelectorAll('[data-i]').forEach(e => { e.oninput = () => { draft[e.dataset.i].items = e.value.split('\n'); dirty = true; }; });
+    bind($('#lists'), { del: i => modal(`'${esc(draft[i].title)}'을(를) 지울까요?`, [['그대로 두기', null], ['지우기', () => { draft.splice(i, 1); dirty = true; render(); }]]) });
+  };
+  const vs = native ? native.voiceState() : voices.length ? 'ok' : 'wait';
+  $('#v').textContent = vs === 'ok' ? '한국어 음성이 있어요.' : vs === 'no' ? '한국어 음성이 없어요. 태블릿 음성 설정에서 한국어를 받아 주세요.' : '아래 단추로 소리가 나는지 들어 보세요.';
+  rate(); render();
+}
+who();
+
+return {};
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+navigator.storage?.persist?.().catch(() => {});
+</script>
+</body>
+</html>
