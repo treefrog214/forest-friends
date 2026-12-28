@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2c6b4e">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png">
+<script>window.VOICE='voice-3ce69baa06.bin'</script>
 <title>숲속 친구들 공부놀이</title>
 <style>
 :root{--ink:#43291a;--soft:#7a5a45;--leaf:#3f8f6b;--leaf-d:#2c6b4e;--honey:#ffc93c;--honey-d:#d4940c;--berry:#e4574c;--berry-d:#b93a31;--sky:#3d86bd;--sky-d:#2a628e;--line:#b9d3b2;--card:#fff;--bg:#d9eed3;font-size:clamp(16px,2.1vmin + 3px,24px)}
@@ -1314,6 +1315,32 @@ const TITLE = { t2: '기역, 니은, 디귿', t3: '아, 야, 어, 여', t7: '일
 
 return {TONES, lively, clean, LINES, line, ask, TITLE};
 })();
+const M_clips = (() => {
+const { clean } = M_voice;// 미리 녹음한 목소리. 묶음 하나(voice-*.bin)에 모두 들어 있고, 한 번 받으면 크롬이 보관해 인터넷 없이도 나온다.
+// 묶음: [머리 길이 4바이트][머리: {말: [[자리, 길이], ...]}][소리들]. 한 말에 녹음이 여럿이면 돌아가며 쓴다
+
+const keyOf = t => clean(t).replace(/[.!,\s]+$/, '');
+const parts = t => clean(t).match(/[^.!?]+[.!?]*/g)?.map(x => x.trim()).filter(Boolean) || [];
+// 말을 녹음된 토막들로 나눈다. 되도록 길게 묶고, 하나라도 없으면 null
+function plan(text, has) {
+  const l = parts(text), out = [];
+  for (let i = 0; i < l.length;) { let j = l.length; while (j > i && !has(keyOf(l.slice(i, j).join(' ')))) j--; if (j === i) return null; out.push(keyOf(l.slice(i, j).join(' '))); i = j; }
+  return out.length ? out : null;
+}
+let blob = null, head = null, base = 0; const turn = {};
+const ready = () => !!head;
+const find = text => (head ? plan(text, k => Object.hasOwn(head, k)) : null);
+function clip(key) { const l = head[key], i = turn[key] = ((turn[key] ?? Math.floor(Math.random() * l.length)) + 1) % l.length; return blob.slice(base + l[i][0], base + l[i][0] + l[i][1], 'audio/mpeg'); }
+async function load(url) {
+  const c = await caches.open('voice-pack'); let r = await c.match(url);
+  if (!r) { r = await fetch(url); if (!r.ok) throw new Error('voice ' + r.status); await c.put(url, r.clone()); }
+  const b = await r.blob(), n = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true);
+  const h = JSON.parse(await b.slice(4, 4 + n).text()); blob = b; base = 4 + n; head = h; // 다 읽은 뒤에 한꺼번에 바꾼다
+  for (const q of await c.keys()) if (!q.url.endsWith('/' + url)) await c.delete(q); // 옛 녹음은 치운다
+}
+
+return {keyOf, plan, ready, find, clip, load};
+})();
 const M_app = (() => {
 const { draw, stickers, stickerName, goal, THEMES } = M_friends;
 const { TYPES, make, keyOf, updateStat, mathText, missOf } = M_math;
@@ -1323,7 +1350,9 @@ const { makeBoard, hint, drawQ } = M_draw;
 const { tracer, LEVELS } = M_trace;
 const { orderOf, nextOf, drawOrder } = M_order;
 const { BOX, packKid, tallyOf, send } = M_sync;
+const { ready, find, clip, load: loadVoice } = M_clips;
 const { lively, clean, line: pickLine, ask, TITLE } = M_voice;
+
 
 
 
@@ -1379,6 +1408,25 @@ let mute = false; // 마지막 말이 소리로 나오지 않았나
 window.gomTts = (id, ok) => { if (id === spoke) (ok ? ttsEnd : ttsFail)?.(); };
 function speak(text, slow, fail, end) {
   const onFail = () => { mute = true; fail?.(); }, onEnd = () => { mute = false; end?.(); };
+  hushClip(); const rec = recorded() ? find(text) : null; if (rec) return playClips(rec, slow, onFail, onEnd, () => robot(text, slow, onFail, onEnd));
+  robot(text, slow, onFail, onEnd);
+}
+// 미리 녹음한 목소리(clips.js). 웹 버전에서만 쓰고, 녹음에 없는 말(직접 넣은 급수표 등)은 태블릿 목소리로 읽는다
+const recorded = () => ready() && set.prefs.voice !== 'tablet';
+let au = null, voiceNote = window.VOICE ? 'wait' : '';
+const hushClip = () => { if (au) { au.onended = au.onerror = null; au.pause(); } };
+function playClips(keys, slow, onFail, onEnd, other) {
+  synth?.cancel(); const id = ++spoke, rate = Math.min(1.4, Math.max(.5, set.prefs.rate / .85)) * (slow ? .7 : 1); let i = 0, url; au ||= new Audio();
+  const free = () => { if (url) URL.revokeObjectURL(url); url = null; };
+  const bad = () => { free(); if (id === spoke) i > 1 ? onFail() : other(); };
+  const next = () => {
+    free(); if (id !== spoke) return; if (i >= keys.length) return onEnd();
+    url = URL.createObjectURL(clip(keys[i++])); au.onended = next; au.onerror = bad; au.src = url; au.defaultPlaybackRate = au.playbackRate = rate; au.play().catch(bad);
+  };
+  next();
+}
+if (!native && window.VOICE) loadVoice(window.VOICE).then(() => { voiceNote = 'ok'; }, () => { voiceNote = 'no'; }).then(() => window.dispatchEvent(new Event('gomvoice')));
+function robot(text, slow, onFail, onEnd) {
   const id = ++spoke, rate = slow ? .55 : set.prefs.rate, parts = little ? lively(text, rate) : [[slow ? text.replace(/ /g, ', ') : text, rate, 1]]; ttsFail = onFail; ttsEnd = onEnd;
   if (native) return native.say(JSON.stringify(parts), id);
   if (!synth) return onFail();
@@ -1413,7 +1461,7 @@ addEventListener('pointerdown', () => { if (!tour) return; stopTour?.(); stopTou
 document.addEventListener('visibilitychange', () => { if (document.hidden) { endGuide(); hush(); } });
 const line = k => { const t = pickLine(k); return kid?.theme === 'rabbit' ? t.replace('초록 단추', '보라 단추') : t; };
 const ic = (e, t) => (little ? `<span class="ic" aria-hidden="true">${e}</span>${t}` : t);
-const hush = () => { spoke++; if (native) native.hush(); else synth?.cancel(); };
+const hush = () => { spoke++; hushClip(); if (native) native.hush(); else synth?.cancel(); };
 let ac;
 function chime(notes, gap = .13, len = .3) {
   try {
@@ -1495,7 +1543,7 @@ function home() {
     <div class="row center"><button class="btn honeyb" data-a="book">${ic('📖', `내 스티커 ${state.stickers}개`)}</button><button class="btn small" data-a="back">다른 사람이 할래요</button></div></div>`,
   { go: menu, book, back: who });
   const sp = { d: '글자 따라 쓰기', h: '한글 놀이', m: '수 놀이' };
-  guide(() => [[`${kid.name}, ${line(n ? 'again' : 'hello')}`], ...ks.map(k => [sp[k], '.big.' + k]), [line('pick')]]);
+  guide(() => [[`${recorded() ? '' : kid.name + ', '}${line(n ? 'again' : 'hello')}`], ...ks.map(k => [sp[k], '.big.' + k]), [line('pick')]]);
 }
 const school = () => state.lists.filter(l => l.items.length).map(l => ({ id: 's:' + l.id, term: '급수표', title: l.title, sub: `문장 ${l.items.length}개`, items: l.items }));
 const decks = () => (kid.grade === 'k' ? TRACE : [...school(), ...(kid.grade === '2' ? DECKS2 : DECKS).map(d => ({ ...d, term: d.now ? '문장' : '낱말' }))]);
@@ -1701,7 +1749,7 @@ function quiz(kind, id) {
 function book() {
   const list = stickers(kid.theme), n = state.stickers, total = Math.max(list.length, n + 1), from = Math.max(0, total - 200);
   screen(`${topBar(`내 스티커 ${n}개`)}<div class="book">${Array.from({ length: total - from }, (_, j) => { const i = from + j, t = list[i % list.length]; return i < n ? `<div ${little ? `data-a="st" data-v="${stickerName(kid.theme, t)}"` : ''}>${me(t[0], 'glad', t[1])}${stickerName(kid.theme, t)}</div>` : `<div class="no">${i + 1}</div>`; }).join('')}</div>`, { back: home, st: t => guide(() => [[t + '!']], 0, 0) });
-  guide(() => [[`스티커가 ${n}개 있어요! ${n ? line('book') : '공부를 끝내면 하나씩 받아요.'}`]], 350, 1);
+  guide(() => [[`${n > 50 ? '스티커가 아주 많아요!' : `스티커가 ${n}개 있어요!`} ${n ? line('book') : '공부를 끝내면 하나씩 받아요.'}`]], 350, 1);
 }
 
 /* ---------- 기록 동기화 ---------- */
@@ -1759,7 +1807,7 @@ function adult(id = set.kids[0].id, msg = '') {
     <div class="panel"><h2>틀린 것 기록</h2>${md.length ? `<p>다시 해서 맞아도 여기에는 남아요. [ ] 안이 답이에요.</p><table class="miss">${md.map(d => row(d, 'd') + row(d, 'h') + row(d, 'm')).join('')}</table>` : '<p>아직 틀린 것이 없어요.</p>'}</div>
     ${g.d && k.grade !== 'k' ? `<div class="panel"><h2>학교 급수표</h2><p>한 줄에 문장 하나씩 적어 주세요. 띄어쓰기와 마침표도 적은 그대로 정답으로 나와요.</p><div id="lists"></div><div class="row"><button class="btn small" data-a="add">급수 추가</button><button class="btn small go" data-a="save">저장</button><span aria-live="polite">${msg}</span></div></div>` : ''}
     ${k.grade === 'k' ? `<div class="panel"><h2>따라 쓰기 기준</h2><div class="tabs" style="margin:0">${Object.entries(LEVELS).map(([v, l]) => `<button class="btn small ${v === (k.level || 'easy') ? 'on' : ''}" data-a="level" data-v="${v}">${l.name}</button>`).join('')}</div><p>느슨하게: 비슷하게만 써도 띵동이 나요. 보통: 다른 글자로 보이면 안 돼요. 꼼꼼하게: 또박또박 써야 해요. 공부 기록에서 맞은 수는 스스로 띵동까지 간 글자 수이고, 나머지는 넘어가기를 누른 글자예요.</p></div>` : ''}
-    <div class="panel"><h2>소리</h2><p id="v"></p>${k.grade === 'k' ? '<p>유치원생에게는 모든 안내를 말로 하고, 같은 말도 억양을 바꿔서 해요. 소리 들어 보기를 여러 번 눌러 들어 보세요.</p>' : ''}<div class="row"><button class="btn small" data-a="test">소리 들어 보기</button><button class="btn small" data-a="rate" data-v="-0.1">더 느리게</button><button class="btn small" data-a="rate" data-v="0.1">더 빠르게</button><span id="rate"></span>${native ? '<button class="btn small" data-a="voice">태블릿 음성 설정 열기</button>' : ''}</div></div>
+    <div class="panel"><h2>소리</h2><p id="v"></p>${k.grade === 'k' ? '<p>유치원생에게는 모든 안내를 말로 하고, 같은 말도 억양을 바꿔서 해요. 소리 들어 보기를 여러 번 눌러 들어 보세요.</p>' : ''}<div class="row"><button class="btn small" data-a="test">소리 들어 보기</button><button class="btn small" data-a="rate" data-v="-0.1">더 느리게</button><button class="btn small" data-a="rate" data-v="0.1">더 빠르게</button><span id="rate"></span>${window.VOICE && !native ? `<button class="btn small" data-a="who">${set.prefs.voice === 'tablet' ? '녹음한 목소리로 바꾸기' : '태블릿 목소리로 바꾸기'}</button>` : ''}${native ? '<button class="btn small" data-a="voice">태블릿 음성 설정 열기</button>' : ''}</div></div>
     ${BOX ? `<div class="panel"><h2>기록 동기화</h2>${synced() ? `<p>동기화를 누르면 아이들 기록이 연결된 구글 시트로 가요. 첫 화면에서도 누를 수 있어요.</p><div class="row"><button class="btn small go" data-a="sync">🔄 동기화</button><button class="btn small" data-a="unsync">연결 끊기</button></div>` : `<p>받은 연결 암호를 넣으면 동기화 단추가 생겨요. 학년, 공부한 날, 맞은 수, 틀린 문제가 가요. 이름과 비밀번호는 보내지 않아요.</p><input type="text" id="code" aria-label="연결 암호" placeholder="연결 암호 12자리" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button class="btn small go" data-a="link">연결하고 동기화</button></div>`}<p id="sm" aria-live="polite">${lastSync()}</p></div>` : ''}
     <div class="panel"><h2>설정</h2><div class="row"><button class="btn small" data-a="kids">아이들, 학년, 비밀번호 바꾸기</button><button class="btn small" data-a="pin">어른 비밀번호 바꾸기</button><button class="btn small" data-a="reset">${esc(k.name)}의 기록 모두 지우기</button></div><p>기록은 이 태블릿 안에 있어요${synced() ? '. 동기화를 누를 때만 구글 시트로도 가요' : ''}. ${native ? '앱을 지우면' : '크롬에서 인터넷 사용 기록의 "쿠키 및 사이트 데이터"를 지우면'} 기록도 지워져요.</p></div>`, {
     back: () => away(who), tab: x => away(() => adult(x)), kids: () => away(() => kidsEdit(false)), pin: () => away(() => newPin('새 어른 비밀번호 4자리', 'num', () => adult(id), p => { set.pin = p; saveSet(); adult(id); })),
@@ -1769,6 +1817,7 @@ function adult(id = set.kids[0].id, msg = '') {
       set.dev ||= 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); set.sync = { code }; saveSet(); const mine = set.sync;
       if (await syncNow(b, sm)) { if (sm.isConnected) away(() => adult(id)); } else if (set.sync === mine) { delete set.sync; saveSet(); } // 처음 연결은 한 번 보내 봐야 맞는 암호인지 안다
     },
+    who: () => away(() => { set.prefs.voice = set.prefs.voice === 'tablet' ? 'rec' : 'tablet'; saveSet(); adult(id); }),
     level: v => { k.level = v; saveSet(); app.querySelectorAll('[data-a=level]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }, voice: () => native.voiceSettings(), test: () => { little = k.grade === 'k'; speak(little ? '안녕! 같이 놀아요.' : '안녕하세요. 함께 공부해요.', false, () => { $('#v').textContent = '소리가 나오지 않았어요. 태블릿 설정에서 한국어 음성을 확인해 주세요.'; }); little = false; },
     rate(v) { set.prefs.rate = Math.min(1.2, Math.max(.5, +(set.prefs.rate + +v).toFixed(2))); saveSet(); rate(); },
     reset: () => modal(`${esc(k.name)}의 스티커와 기록을 모두 지울까요?<br>되돌릴 수 없어요. 급수표는 남아요.`, [['그대로 두기', null], ['모두 지우기', () => { db.set('kid_' + id, { ...blank(), lists: st.lists }); adult(id); }]]),
@@ -1782,8 +1831,10 @@ function adult(id = set.kids[0].id, msg = '') {
     $('#lists').querySelectorAll('[data-i]').forEach(e => { e.oninput = () => { draft[e.dataset.i].items = e.value.split('\n'); dirty = true; }; });
     bind($('#lists'), { del: i => modal(`'${esc(draft[i].title)}'을(를) 지울까요?`, [['그대로 두기', null], ['지우기', () => { draft.splice(i, 1); dirty = true; render(); }]]) });
   };
+  const note = { ok: '컴퓨터로 만들어 녹음한 목소리예요. 직접 넣은 급수표는 태블릿 목소리로 읽어요.', wait: '녹음한 목소리를 받고 있어요. 다 받을 때까지는 태블릿 목소리로 읽어요.', no: '녹음한 목소리를 받지 못했어요. 인터넷이 될 때 다시 열면 받아요.' };
+  const showVoice = () => { if ($('#v') && voiceNote && set.prefs.voice !== 'tablet') $('#v').textContent = note[voiceNote]; }; window.addEventListener('gomvoice', showVoice, { once: true });
   const vs = native ? native.voiceState() : voices.length ? 'ok' : 'wait';
-  $('#v').textContent = vs === 'ok' ? '한국어 음성이 있어요.' : vs === 'no' ? '한국어 음성이 없어요. 태블릿 음성 설정에서 한국어를 받아 주세요.' : '아래 단추로 소리가 나는지 들어 보세요.';
+  $('#v').textContent = vs === 'ok' ? '한국어 음성이 있어요.' : vs === 'no' ? '한국어 음성이 없어요. 태블릿 음성 설정에서 한국어를 받아 주세요.' : '아래 단추로 소리가 나는지 들어 보세요.'; showVoice();
   rate(); render();
 }
 who();
