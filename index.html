@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2c6b4e">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png">
-<script>window.VOICE='voice-3ce69baa06.bin'</script>
+<script>window.VOICE='voice-42fd130107.bin'</script>
 <title>숲속 친구들 공부놀이</title>
 <style>
 :root{--ink:#43291a;--soft:#7a5a45;--leaf:#3f8f6b;--leaf-d:#2c6b4e;--honey:#ffc93c;--honey-d:#d4940c;--berry:#e4574c;--berry-d:#b93a31;--sky:#3d86bd;--sky-d:#2a628e;--line:#b9d3b2;--card:#fff;--bg:#d9eed3;font-size:clamp(16px,2.1vmin + 3px,24px)}
@@ -505,7 +505,7 @@ const SPELL = {
 return {SPELL};
 })();
 const M_english = (() => {
-// 4·5학년 영어 문장 성분. 문장은 모두 새로 쓴 것이다(교재 문장을 옮기지 않는다: 공개 주소에 올라간다).
+// 4·5학년 영어 문장 성분. en: 소리로 읽어 줄 문장(녹음은 tools/voice_texts.mjs). 문장은 모두 새로 쓴 것이다(교재 문장을 옮기지 않는다: 공개 주소에 올라간다).
 // 한 줄: 덩어리/덩어리/… | 해석. 덩어리 차례는 묶음 이름(SV, SVO, SVC, SVOC)과 같다. 수식어(M)는 아직 배우지 않아 넣지 않았다
 const L = s => s.trim().split('\n').map(x => { const [a, ko] = x.trim().split('|').map(y => y.trim()); return { c: a.split('/').map(y => y.trim()), ko }; });
 const SENT = {
@@ -629,7 +629,7 @@ const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j 
 const pool = ks => ks.flatMap(k => SENT[k].map(s => ({ ...s, k })));
 const under = (c, i) => c.map((x, j) => (j === i ? `[u]${x}[/u]` : x)).join(' ') + '.';
 const same = (s, n) => `같으면(${s} = ${n}) 보어(C), 다르면(${s} ≠ ${n}) 목적어(O)예요.`;
-const ask = (x, i, opts, help) => ({ v: 'pick', p: under(x.c, i), opts: opts.map(o => N[o]), ans: opts.indexOf(x.k[i]), key: x.c.join(' ') + i, wide: 1, help, s: `${x.c.join(' ')}. 의 ${x.c[i]} → [${N[x.k[i]]}]`, word: 1 });
+const ask = (x, i, opts, help) => ({ v: 'pick', p: under(x.c, i), opts: opts.map(o => N[o]), ans: opts.indexOf(x.k[i]), key: x.c.join(' ') + i, wide: 1, en: x.c.join(' ') + '.', help, s: `${x.c.join(' ')}. 의 ${x.c[i]} → [${N[x.k[i]]}]`, word: 1 });
 // 밑줄 친 부분 둘 가운데 고르기
 const two = (ks, a, b) => () => { const x = pick(pool(ks)), i = x.k.indexOf(pick([a, b])); return ask(x, i, [a, b], `뜻: ${x.ko} ${RULE[a]}, ${RULE[b]}예요.`); };
 const MEAN = [
@@ -649,8 +649,8 @@ const ENGLISH = {
   e_ov: ['목적어와 서술어', two(['SVO'], 'O', 'V')],
   e_co: ['보어와 목적어', () => { const x = pick(PAIR), c = R(2); return ask({ c: [x.s, c ? x.vc : x.vo, x.n], k: c ? 'SVC' : 'SVO' }, 2, ['C', 'O'], `뜻: ${c ? x.kc : x.ko} ${same(x.s, x.n)}`); }],
   e_one: ['S, V, O, C 고르기', () => { const x = pick(pool(['SV', 'SVO', 'SVC', 'SVOC'])), i = x.k === 'SVOC' ? 2 + R(2) : x.k === 'SV' ? R(2) : pick([0, 1, 2, 2]); return ask(x, i, ALL, `뜻: ${x.ko} ${ALL.filter(o => x.k.includes(o)).map(o => RULE[o]).join(', ')}예요.`); }],
-  e_find: ['문장 성분 찾기', () => { const x = pick(pool(['SVO', 'SVC', 'SVOC'])), i = R(x.c.length), w = { S: '주어(S)를', V: '서술어(V)를', O: '목적어(O)를', C: '보어(C)를' }[x.k[i]], opts = mix(x.c); return { v: 'pick', p: `${x.c.join(' ')}. ${w} 찾아요`, opts, ans: opts.indexOf(x.c[i]), wide: opts.length === 4 ? 1 : 0, key: x.c.join(' ') + i, help: `뜻: ${x.ko} ${RULE[x.k[i]]}예요.`, s: `${x.c.join(' ')}. ${w} 찾아요 → [${x.c[i]}]`, word: 1 }; }],
-  e_cut: ['문장 나누기', () => { const x = pick(pool([pick(['SVO', 'SVC', 'SVO', 'SVC', 'SV', 'SVOC'])])), f = k => [...k].join(' / '), opts = ['SV', 'SVO', 'SVC', 'SVOC'].map(f); return { v: 'pick', p: x.c.join(' / ') + '.', opts, ans: opts.indexOf(f(x.k)), key: x.c.join(' '), wide: 1, help: `뜻: ${x.ko} ${x.k === 'SV' ? '덩어리가 둘이면 주어와 서술어예요.' : x.k === 'SVOC' ? `${x.c[2]} 다음의 ${x.c[3]}: 목적어(O)를 보충하는 보어(C)예요.` : `마지막 말이 '~을, 를'이면 목적어(O), 주어를 보충하면 보어(C)예요.`}`, s: `${x.c.join(' / ')}. → [${f(x.k)}]`, word: 1 }; }],
+  e_find: ['문장 성분 찾기', () => { const x = pick(pool(['SVO', 'SVC', 'SVOC'])), i = R(x.c.length), w = { S: '주어(S)를', V: '서술어(V)를', O: '목적어(O)를', C: '보어(C)를' }[x.k[i]], opts = mix(x.c); return { v: 'pick', p: `${x.c.join(' ')}. ${w} 찾아요`, opts, ans: opts.indexOf(x.c[i]), wide: opts.length === 4 ? 1 : 0, key: x.c.join(' ') + i, en: x.c.join(' ') + '.', help: `뜻: ${x.ko} ${RULE[x.k[i]]}예요.`, s: `${x.c.join(' ')}. ${w} 찾아요 → [${x.c[i]}]`, word: 1 }; }],
+  e_cut: ['문장 나누기', () => { const x = pick(pool([pick(['SVO', 'SVC', 'SVO', 'SVC', 'SV', 'SVOC'])])), f = k => [...k].join(' / '), opts = ['SV', 'SVO', 'SVC', 'SVOC'].map(f); return { v: 'pick', p: x.c.join(' / ') + '.', opts, ans: opts.indexOf(f(x.k)), key: x.c.join(' '), wide: 1, en: x.c.join(' ') + '.', help: `뜻: ${x.ko} ${x.k === 'SV' ? '덩어리가 둘이면 주어와 서술어예요.' : x.k === 'SVOC' ? `${x.c[2]} 다음의 ${x.c[3]}: 목적어(O)를 보충하는 보어(C)예요.` : `마지막 말이 '~을, 를'이면 목적어(O), 주어를 보충하면 보어(C)예요.`}`, s: `${x.c.join(' / ')}. → [${f(x.k)}]`, word: 1 }; }],
   e_mean: ['문장 성분의 뜻', () => { const [p, a, o, help] = pick(MEAN), opts = mix([a, ...o]); return { v: 'pick', p, opts, ans: opts.indexOf(a), key: p, help, s: `${p} [${a}]`, word: 1 }; }],
 };
 
@@ -1376,13 +1376,13 @@ const M_sync = (() => {
 const BOX = 'https://script.google.com/macros/s/AKfycbx61ZzYaJrKv6S-e0sBFm6WCjcLm3Iuyc-e29BVK4SCFC-SiCI0btx7nHpUcK_a-z46/exec'; // 기록 우편함 주소. 비어 있으면 동기화 단추가 나오지 않는다
 // 한 아이의 기록을 보낼 모양으로. info: { grade, kinds: 과목 이름, names: (과목, 번호) => 단원 이름, weak }
 // 과목 이름. kinds.old(번호나 글)가 이름을 주면 지금은 뺀 과목의 지난 기록이다(4학년 맞춤법)
-const kindName = (kinds, a, x) => (a === 'h' && kinds.old?.(String(x))) || kinds[a];
+const kindName = (kinds, a, x, day) => (a === 'h' && kinds.old?.(String(x), day)) || kinds[a];
 function packKid(id, st, info) {
   const by = new Map();
   for (const x of st.miss) { const k = JSON.stringify([x.d, kindName(info.kinds, x.a, x.t), String(x.t)]); by.set(k, (by.get(k) || 0) + 1); }
   return {
     id, grade: info.grade, weak: info.weak, stickers: st.stickers,
-    rec: Object.entries(st.tally).flatMap(([d, o]) => Object.entries(o).map(([k, [n, ok]]) => [d, kindName(info.kinds, k[0], k.slice(2)), info.names(k[0], k.slice(2)), n, ok, k.slice(2) === 'retry'])),
+    rec: Object.entries(st.tally).flatMap(([d, o]) => Object.entries(o).map(([k, [n, ok]]) => [d, kindName(info.kinds, k[0], k.slice(2), Object.keys(o)), info.names(k[0], k.slice(2)), n, ok, k.slice(2) === 'retry'])),
     miss: [...by].map(([k, c]) => [...JSON.parse(k), c]),
   };
 }
@@ -1492,10 +1492,11 @@ const find = text => (head ? plan(text, k => Object.hasOwn(head, k)) : null);
 function clip(key) { const l = head[key], i = turn[key] = ((turn[key] ?? Math.floor(Math.random() * l.length)) + 1) % l.length; return blob.slice(base + l[i][0], base + l[i][0] + l[i][1], 'audio/mpeg'); }
 async function load(url) {
   const c = await caches.open('voice-pack'); let r = await c.match(url);
-  if (!r) { r = await fetch(url); if (!r.ok) throw new Error('voice ' + r.status); await c.put(url, r.clone()); }
+  let old = false;
+  if (!r) try { r = await fetch(url); if (!r.ok) throw new Error('voice ' + r.status); await c.put(url, r.clone()); } catch (e) { const k = (await c.keys())[0]; if (!k || !(r = await c.match(k))) throw e; old = true; } // 새 녹음을 못 받으면 옛 녹음이라도 쓴다
   const b = await r.blob(), n = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true);
   const h = JSON.parse(await b.slice(4, 4 + n).text()); blob = b; base = 4 + n; head = h; // 다 읽은 뒤에 한꺼번에 바꾼다
-  for (const q of await c.keys()) if (!q.url.endsWith('/' + url)) await c.delete(q); // 옛 녹음은 치운다
+  if (!old) for (const q of await c.keys()) if (!q.url.endsWith('/' + url)) await c.delete(q); // 옛 녹음은 치운다
 }
 
 return {keyOf, plan, ready, find, clip, load};
@@ -1563,9 +1564,9 @@ let kid = null, state = blank();
 const save = () => { if (kid) db.set('kid_' + kid.id, state); };
 
 /* ---------- 소리 ---------- */
-let voices = [], spoke = 0, ttsFail = null, utter;
+let voices = [], enVoices = [], spoke = 0, ttsFail = null, utter;
 const synth = window.speechSynthesis;
-const loadVoices = () => { voices = synth ? synth.getVoices().filter(v => /^ko/i.test(v.lang)) : []; };
+const loadVoices = () => { voices = synth ? synth.getVoices().filter(v => /^ko/i.test(v.lang)) : []; enVoices = synth ? synth.getVoices().filter(v => /^en/i.test(v.lang)) : []; };
 if (!native && synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
 let ttsEnd = null, little = false; // little: 글을 못 읽는 아이의 화면. 모든 안내를 말로 하고 억양을 바꾼다
 let mute = false; // 마지막 말이 소리로 나오지 않았나
@@ -1594,9 +1595,9 @@ function robot(text, slow, onFail, onEnd) {
   const id = ++spoke, rate = slow ? .55 : set.prefs.rate, parts = little ? lively(text, rate) : [[slow ? text.replace(/ /g, ', ') : text, rate, 1]]; ttsFail = onFail; ttsEnd = onEnd;
   if (native) return native.say(JSON.stringify(parts), id);
   if (!synth) return onFail();
-  synth.cancel(); let started = false; const v = voices.find(v => v.localService) || voices[0];
+  synth.cancel(); let started = false; const en = !/[가-힣]/.test(text) && /[a-z]/i.test(text), vs = en ? enVoices : voices, v = vs.find(v => v.localService) || vs[0];
   utter = parts.map(([t, r, p], i) => { // 변수에 붙들어 두지 않으면 끝났다는 알림이 안 올 때가 있다
-    const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = r; u.pitch = p; if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(t); u.lang = en ? 'en-US' : 'ko-KR'; u.rate = r; u.pitch = p; if (v) u.voice = v;
     u.onstart = () => { started = true; }; u.onend = () => { started = true; if (id === spoke && i === parts.length - 1) onEnd(); };
     u.onerror = e => { started = true; if (id === spoke && !['canceled', 'interrupted'].includes(e.error)) onFail(); }; return u;
   });
@@ -1883,12 +1884,12 @@ function quiz(kind, id) {
     say(it.r === false ? '도움말을 보고 다시 해 볼까요?' : old ? (q.v === 'gather' ? '모으면 몇일까요?' : q.v === 'split' ? '가르면 몇일까요?' : '빈칸에 알맞은 수는?') : fr ? '칸을 눌러 분자와 분모를 써요.' : '빈칸에 알맞은 수는?');
   }
   function choose() { // 보기에서 고르기
-    const many = q.v === 'set', ear = !!q.say, on = new Set();
+    const many = q.v === 'set', ear = !!q.say, read = () => speak(q.en, false), on = new Set();
     const opt = (o, i) => `<button class="btn ${q.emoji ? 'e' : ''}" data-a="o" data-v="${i}">${Array.isArray(o) ? pics([o]) : esc(o)}</button>`;
-    screen(`${progress(s)}<div class="quiz"><div class="row center">${ear ? '<button class="btn honeyb" data-a="say">' + ic('🔊', '다시 듣기') + '</button><button class="btn small" id="warn" data-a="peek" style="display:none">소리가 안 나요</button>' : ''}<div class="say" aria-live="polite"></div></div>
+    screen(`${progress(s)}<div class="quiz"><div class="row center">${q.en ? '<button class="btn honeyb" data-a="en">' + ic('🔊', '들어 보기') + '</button>' : ''}${ear ? '<button class="btn honeyb" data-a="say">' + ic('🔊', '다시 듣기') + '</button><button class="btn small" id="warn" data-a="peek" style="display:none">소리가 안 나요</button>' : ''}<div class="say" aria-live="polite"></div></div>
       ${q.big ? `<div class="bigpic">${q.big}</div>` : ''}${q.pics ? pics(q.pics) : ''}<div class="txt ${q.p.length > 17 ? 'long' : ''}">${rich(q.p, '<span class="box">?</span>')}</div><div id="hint"></div>
       <div class="opts ${many ? 'set' : 'n' + (q.wide ? 2 : q.opts.length)}">${q.opts.map(opt).join('')}</div>${many ? '<button class="btn mark go" data-a="ok" style="flex:none;min-width:14rem">확인</button>' : ''}${many ? '' : '<button class="btn go" data-a="nx" style="visibility:hidden">다음</button>'}</div>`,
-    { out: () => menu(kind), say: talk, peek: () => modal(`어른이 소리 내어 읽어 주세요.<br><b style="font-size:2rem">${esc(q.ear || q.say)}</b>`, [['가리기', null]]), nx: () => { if (told) { told = false; next(); } },
+    { out: () => menu(kind), say: talk, en: read, peek: () => modal(`어른이 소리 내어 읽어 주세요.<br><b style="font-size:2rem">${esc(q.ear || q.say)}</b>`, [['가리기', null]]), nx: () => { if (told) { told = false; next(); } },
       o(i, b) {
         if (told && little && +i === q.ans) { told = false; return next(); }
         if (busy) return;
@@ -1905,6 +1906,7 @@ function quiz(kind, id) {
     const bt = () => [...$('.opts').children]; function talk() { speak(little ? ask(q.say) : q.say, false, () => { const w = $('#warn'); if (w) w.style.display = ''; }); }
     say(it.r === false ? '다시 해 볼까요?' : many ? '맞는 것을 모두 눌러요.' : ear ? '' : '맞는 말을 골라요.'); if (it.r === false) help();
     if (little) { guide(() => [[ask(q.say)]]); setTimeout(() => { if (s.items[s.i] === it && $('#warn') && mute) $('#warn').style.display = ''; }, 5000); }
+    else if (q.en) setTimeout(() => { if (s.items[s.i] === it && $('.quiz') && !busy) read(); }, 350);
     else if (ear) setTimeout(() => { if (s.items[s.i] === it && $('.quiz')) talk(); }, 350);
   }
 }
@@ -1919,7 +1921,7 @@ function book() {
 /* ---------- 기록 동기화 ---------- */
 const synced = () => !!(BOX && set.sync?.code);
 const lastSync = () => (set.sync?.at ? `마지막 동기화 ${set.sync.at}` : '');
-const kinds = k => ({ d: k.grade === 'k' ? '따라 쓰기' : '받아쓰기', h: k.grade === 'k' ? '한글 놀이' : '영어', m: '셈·수학', ...(['4', '5'].includes(String(k.grade)) && { old: x => (/^t\d$/.test(x) || !/[A-Za-z]/.test(x) ? '맞춤법' : '') }) });
+const kinds = k => ({ d: k.grade === 'k' ? '따라 쓰기' : '받아쓰기', h: k.grade === 'k' ? '한글 놀이' : '영어', m: '셈·수학', ...(['4', '5'].includes(String(k.grade)) && { old: (x, day) => (/^t\d$/.test(x) || (x === 'retry' && day && !day.some(k => /^h\|en/.test(k))) || !/[A-Za-z]/.test(x) ? '맞춤법' : '') }) });
 // 따라 쓰기와 맞춤법의 번호가 겹쳐서(t1~t5) 과목(a)도 보고 이름을 찾는다
 const deckNames = st => {
   const of = l => Object.fromEntries(l.map(x => [x.id, x.title])), d = { ...of([...TRACE, ...DECKS, ...DECKS2]), ...of(st.lists.map(l => ({ id: 's:' + l.id, title: l.title }))) }, q = of(ALL_STEPS);
@@ -1966,7 +1968,7 @@ function adult(id = set.kids[0].id, msg = '') {
   const row = (d, a, nm = kn[a]) => { const l = missOf(st.miss, d).filter(x => x.a === a && kindName(kn, a, x.t) === nm); return l.length ? `<tr><td>${d}</td><td>${nm}</td><td>${l.map(x => esc(x.t) + (x.c > 1 ? ` (${x.c}번)` : '')).join('<br>')}</td></tr>` : ''; };
   const away = f => { if (dirty) modal('저장하지 않은 급수표가 있어요.', [['계속 고치기', null], ['그냥 나가기', () => { f(); }]]); else f(); };
   screen(`${topBar('어른 화면')}<div class="tabs">${set.kids.map(x => `<button class="btn small ${x.id === id ? 'on' : ''}" data-a="tab" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
-    <div class="panel"><h2>${esc(k.name)}의 공부 기록</h2>${days.length ? `<table>${days.map(([d, l]) => l.map((x, i) => `<tr><td>${i ? '' : d}</td><td>${kindName(kn, x.a, x.id)}</td><td>${esc(names(x.a, x.id))}</td><td>${x.n}개 중 ${x.ok}개</td></tr>`).join('')).join('')}</table>` : '<p>아직 푼 문제가 없어요.</p>'}
+    <div class="panel"><h2>${esc(k.name)}의 공부 기록</h2>${days.length ? `<table>${days.map(([d, l]) => l.map((x, i) => `<tr><td>${i ? '' : d}</td><td>${kindName(kn, x.a, x.id, l.map(y => y.a + '|' + y.id))}</td><td>${esc(names(x.a, x.id))}</td><td>${x.n}개 중 ${x.ok}개</td></tr>`).join('')).join('')}</table>` : '<p>아직 푼 문제가 없어요.</p>'}
       ${weak.length ? `<p>요즘 자주 틀리는 것: ${weak.join(', ')}. 섞어서 풀 때 더 자주 나와요.</p>` : ''}</div>
     <div class="panel"><h2>틀린 것 기록</h2>${md.length ? `<p>다시 해서 맞아도 여기에는 남아요. [ ] 안이 답이에요.</p><table class="miss">${md.map(d => row(d, 'd') + row(d, 'h') + (kn.old ? row(d, 'h', '맞춤법') : '') + row(d, 'm')).join('')}</table>` : '<p>아직 틀린 것이 없어요.</p>'}</div>
     ${g.d && k.grade !== 'k' ? `<div class="panel"><h2>학교 급수표</h2><p>한 줄에 문장 하나씩 적어 주세요. 띄어쓰기와 마침표도 적은 그대로 정답으로 나와요.</p><div id="lists"></div><div class="row"><button class="btn small" data-a="add">급수 추가</button><button class="btn small go" data-a="save">저장</button><span aria-live="polite">${msg}</span></div></div>` : ''}
