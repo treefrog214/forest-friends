@@ -1222,9 +1222,16 @@ function packKid(id, st, info) {
   for (const x of st.miss) { const k = JSON.stringify([x.d, info.kinds[x.a], String(x.t)]); by.set(k, (by.get(k) || 0) + 1); }
   return {
     id, grade: info.grade, weak: info.weak, stickers: st.stickers,
-    rec: Object.entries(st.days).flatMap(([d, l]) => l.map(x => [d, info.kinds[x.a], info.names(x.a, x.id), x.n, x.ok, x.id === 'retry'])),
+    rec: Object.entries(st.tally).flatMap(([d, o]) => Object.entries(o).map(([k, [n, ok]]) => [d, info.kinds[k[0]], info.names(k[0], k.slice(2)), n, ok, k.slice(2) === 'retry'])),
     miss: [...by].map(([k, c]) => [...JSON.parse(k), c]),
   };
+}
+// tally가 없던 때의 기록에서 만든다. 하던 공부는 날짜를 모르니 오늘 것으로 센다
+function tallyOf(st, day) {
+  const t = {}, add = (d, k, n, ok) => { if (n) { const x = (t[d] ||= {})[k] ||= [0, 0]; x[0] += n; x[1] += ok; } };
+  for (const [d, l] of Object.entries(st.days)) for (const x of l) add(d, x.a + '|' + x.id, x.n, x.ok);
+  for (const [a, o] of Object.entries(st.cur)) for (const [id, s] of Object.entries(o)) { const l = s.items.filter(x => x.r !== undefined); add(day, a + '|' + id, l.length, l.filter(x => x.r).length); }
+  return t;
 }
 const WHY = { code: '연결 암호가 달라요. 다시 확인해 주세요.', busy: '지금 받는 곳이 바빠요. 잠시 뒤에 다시 눌러 주세요.' };
 // 보내고 나서 { ok, msg }
@@ -1237,7 +1244,7 @@ async function send(url, body, ms = 40000) {
   finally { clearTimeout(t); }
 }
 
-return {BOX, packKid, send};
+return {BOX, packKid, tallyOf, send};
 })();
 const M_voice = (() => {
 // 유치원생에게 하는 말. 같은 말이 이어져도 억양(높이, 빠르기, 끝맺음)과 말씨를 바꾼다.
@@ -1315,7 +1322,7 @@ const { DECKS, DECKS2, TRACE, SAY } = M_words;
 const { makeBoard, hint, drawQ } = M_draw;
 const { tracer, LEVELS } = M_trace;
 const { orderOf, nextOf, drawOrder } = M_order;
-const { BOX, packKid, send } = M_sync;
+const { BOX, packKid, tallyOf, send } = M_sync;
 const { lively, clean, line: pickLine, ask, TITLE } = M_voice;
 
 
@@ -1347,9 +1354,18 @@ const db = {
 // set: {pin: 어른 비밀번호, kids: [{id, name, grade, theme, color, mode: 그림|숫자, pin}], prefs}
 const set = { pin: '', kids: [], ...(db.get('set') || {}) }; set.prefs = { rate: .85, notebook: false, ...(set.prefs || {}) };
 const saveSet = () => db.set('set', set);
-// 아이 기록. cur: 하던 공부, bank: 다시 볼 것, stats: 유형별 최근 틀린 비율, last: 지난번에 낸 문제, miss: 틀린 것 기록(지우지 않음)
-const blank = () => ({ stats: {}, cur: { d: {}, h: {}, m: {} }, bank: { d: [], h: [], m: [] }, last: {}, stickers: 0, days: {}, miss: [], lists: [] });
-const loadKid = id => ({ ...blank(), ...(db.get('kid_' + id) || {}) });
+// 아이 기록. cur: 하던 공부, bank: 다시 볼 것, stats: 유형별 최근 틀린 비율, last: 지난번에 낸 문제, miss: 틀린 것 기록(지우지 않음), days: 끝낸 공부, tally: 끝내지 않아도 푼 만큼 센 것 {날짜: {'과목|번호': [푼 수, 맞은 수]}}
+const blank = () => ({ stats: {}, cur: { d: {}, h: {}, m: {} }, bank: { d: [], h: [], m: [] }, last: {}, stickers: 0, days: {}, tally: {}, miss: [], lists: [] });
+const loadKid = id => {
+  const old = db.get('kid_' + id), s = { ...blank(), ...(old || {}) };
+  if (old && !old.tally) { s.tally = tallyOf(s, today()); db.set('kid_' + id, s); } // 예전 기록은 한 번만 옮긴다
+  return s;
+};
+// 푼 문제 하나를 오늘 기록에 센다. was: 앞 문제로 돌아와 다시 매길 때 먼저 것
+function count(kind, id, ok, was) {
+  const t = (state.tally[today()] ||= {})[kind + '|' + id] ||= [0, 0];
+  if (was === undefined) t[0]++; t[1] = Math.max(0, Math.min(t[0], t[1] + (ok ? 1 : 0) - (was ? 1 : 0)));
+}
 let kid = null, state = blank();
 const save = () => { if (kid) db.set('kid_' + kid.id, state); };
 
@@ -1526,9 +1542,9 @@ function start(kind, id, given) {
   state.cur[kind][id] = s; save(); run(kind, id);
 }
 const run = (kind, id) => (kind === 'd' ? dictation(id) : quiz(kind, id));
-function bankSet(kind, key, item, wrong, log = true) {
+function bankSet(kind, key, item, wrong) {
   const k = kind === 'd' ? x => x.t : keyOf, b = state.bank[kind].filter(x => k(x) !== key);
-  if (wrong) { b.push(item); if (log) state.miss = [...state.miss, { d: today(), a: kind, t: kind === 'd' ? item.t : mathText(item) }].slice(-2000); }
+  if (wrong) { b.push(item); state.miss = [...state.miss, { d: today(), a: kind, t: kind === 'd' ? item.t : mathText(item) }].slice(-2000); }
   state.bank[kind] = b.slice(-90);
 }
 function finish(kind, id) {
@@ -1559,7 +1575,7 @@ function dictation(id) {
   const failed = () => { const w = $('#warn'); if (w && !shown) w.style.visibility = 'visible'; }, say = slow => speak(it.t, slow, failed);
   const mark = ok => {
     if (it.r === false) { const j = state.miss.map(x => x.a + x.t).lastIndexOf('d' + it.t); if (j >= 0) state.miss.splice(j, 1); } // 앞 문제로 돌아와 다시 매길 때
-    it.r = ok; bankSet('d', it.t, { t: it.t, k: it.k }, !ok); s.i++; s.show = false; save(); if (ok) good();
+    count('d', id, ok, it.r); it.r = ok; bankSet('d', it.t, { t: it.t, k: it.k }, !ok); s.i++; s.show = false; save(); if (ok) good();
     if (s.i >= s.n) return finish('d', id); rest(s, () => dictation(id), 'd');
   };
   const page = () => {
@@ -1583,7 +1599,7 @@ function dictation(id) {
 function traceIt(id, s, it) {
   const word = SAY[it.t] || it.t, say = () => speak(word, false), rule = LEVELS[kid.level] || LEVELS.easy, test = tracer(it.t, rule); let t1, t2, t3, quit, done = false, board, tries = 0;
   const next = () => { if (state.cur.d[id] !== s) return; if (s.i >= s.n) finish('d', id); else rest(s, () => dictation(id), 'd'); };
-  const go = ok => { if (done) return; done = true; endGuide(); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); it.r = ok; bankSet('d', it.t, { t: it.t, k: it.k }, !ok, false); s.i++; save(); };
+  const go = ok => { if (done) return; done = true; endGuide(); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); count('d', id, ok, it.r); it.r = ok; bankSet('d', it.t, { t: it.t, k: it.k }, !ok); s.i++; save(); };
   const msg = t => { const e = $('#tm'); if (e) e.textContent = t; };
   const order = orderOf(it.t); let seen = null, at = 0; // 획 순서 안내: 쓴 만큼 다음 획으로 넘어간다
   const on = {
@@ -1617,7 +1633,7 @@ function quiz(kind, id) {
   let busy = false, told = false;
   const say = t => { const e = $('.say'); if (e) e.textContent = t; };
   const next = () => { if (state.cur[kind][id] !== s) return; if (s.i >= s.n) finish(kind, id); else rest(s, () => quiz(kind, id), kind); };
-  const first = ok => { if (it.r === undefined) { it.r = ok; state.stats[q.t] = updateStat(state.stats[q.t], !ok); bankSet(kind, keyOf(q), q, !ok); } };
+  const first = ok => { if (it.r === undefined) { count(kind, id, ok); it.r = ok; state.stats[q.t] = updateStat(state.stats[q.t], !ok); bankSet(kind, keyOf(q), q, !ok); } };
   const help = () => { const h = $('#hint'); h.className = old ? 'hint' : 'hint t'; h.innerHTML = old ? hint(q) : rich(q.help); };
   const reveal = () => { const h = $('#hint'); if (q.lines) { h.className = 'hint t'; h.innerHTML = `<ol class="lines">${q.lines.map(l => `<li>${rich(l)}</li>`).join('')}</ol>`; } else help(); };
   const right = paint => { busy = true; endGuide(); first(true); s.i++; save(); paint(); say(CHEER[Math.floor(Math.random() * CHEER.length)]); good(); if (little) { let quit; const t = setTimeout(() => { quit = tell(line('yes'), next, 600); }, 350); leave = () => { clearTimeout(t); quit?.(); }; return; } const t = setTimeout(next, it.r === false || q.word ? 1500 : 900); leave = () => clearTimeout(t); };
@@ -1734,11 +1750,11 @@ function kidsEdit(firstTime) {
 }
 function adult(id = set.kids[0].id, msg = '') {
   kid = null; const k = set.kids.find(x => x.id === id), st = loadKid(id), draft = copy(st.lists), g = GRADES[k.grade]; let dirty = false;
-  const kn = kinds(k), names = deckNames(st), weak = weakOf(st), days = Object.entries(st.days).sort().reverse().slice(0, 14), md = [...new Set(st.miss.map(x => x.d))].sort().reverse().slice(0, 14);
+  const kn = kinds(k), names = deckNames(st), weak = weakOf(st), days = Object.entries(st.tally).sort().reverse().slice(0, 14).map(([d, o]) => [d, Object.entries(o).map(([k, [n, ok]]) => ({ a: k[0], id: k.slice(2), n, ok }))]), md = [...new Set(st.miss.map(x => x.d))].sort().reverse().slice(0, 14);
   const row = (d, a) => { const l = missOf(st.miss, d).filter(x => x.a === a); return l.length ? `<tr><td>${d}</td><td>${kn[a]}</td><td>${l.map(x => esc(x.t) + (x.c > 1 ? ` (${x.c}번)` : '')).join('<br>')}</td></tr>` : ''; };
   const away = f => { if (dirty) modal('저장하지 않은 급수표가 있어요.', [['계속 고치기', null], ['그냥 나가기', () => { f(); }]]); else f(); };
   screen(`${topBar('어른 화면')}<div class="tabs">${set.kids.map(x => `<button class="btn small ${x.id === id ? 'on' : ''}" data-a="tab" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
-    <div class="panel"><h2>${esc(k.name)}의 공부 기록</h2>${days.length ? `<table>${days.map(([d, l]) => l.map((x, i) => `<tr><td>${i ? '' : d}</td><td>${kn[x.a]}</td><td>${esc(names(x.a, x.id))}</td><td>${x.n}개 중 ${x.ok}개</td></tr>`).join('')).join('')}</table>` : '<p>아직 끝낸 공부가 없어요.</p>'}
+    <div class="panel"><h2>${esc(k.name)}의 공부 기록</h2>${days.length ? `<table>${days.map(([d, l]) => l.map((x, i) => `<tr><td>${i ? '' : d}</td><td>${kn[x.a]}</td><td>${esc(names(x.a, x.id))}</td><td>${x.n}개 중 ${x.ok}개</td></tr>`).join('')).join('')}</table>` : '<p>아직 푼 문제가 없어요.</p>'}
       ${weak.length ? `<p>요즘 자주 틀리는 것: ${weak.join(', ')}. 섞어서 풀 때 더 자주 나와요.</p>` : ''}</div>
     <div class="panel"><h2>틀린 것 기록</h2>${md.length ? `<p>다시 해서 맞아도 여기에는 남아요. [ ] 안이 답이에요.</p><table class="miss">${md.map(d => row(d, 'd') + row(d, 'h') + row(d, 'm')).join('')}</table>` : '<p>아직 틀린 것이 없어요.</p>'}</div>
     ${g.d && k.grade !== 'k' ? `<div class="panel"><h2>학교 급수표</h2><p>한 줄에 문장 하나씩 적어 주세요. 띄어쓰기와 마침표도 적은 그대로 정답으로 나와요.</p><div id="lists"></div><div class="row"><button class="btn small" data-a="add">급수 추가</button><button class="btn small go" data-a="save">저장</button><span aria-live="polite">${msg}</span></div></div>` : ''}
