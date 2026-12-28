@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2c6b4e">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png">
 <title>숲속 친구들 공부놀이</title>
@@ -1213,6 +1213,32 @@ function drawOrder(c, order, cell, now, t) { // now: 지금 쓸 획, t: 0~1 점�
 
 return {orderOf, nextOf, drawOrder};
 })();
+const M_sync = (() => {
+// 기록 동기화: 어른이 연결 암호를 넣은 태블릿에서만, 단추를 눌렀을 때만 보낸다. 이름과 비밀번호는 보내지 않는다.
+const BOX = 'https://script.google.com/macros/s/AKfycbx61ZzYaJrKv6S-e0sBFm6WCjcLm3Iuyc-e29BVK4SCFC-SiCI0btx7nHpUcK_a-z46/exec'; // 기록 우편함 주소. 비어 있으면 동기화 단추가 나오지 않는다
+// 한 아이의 기록을 보낼 모양으로. info: { grade, kinds: 과목 이름, names: (과목, 번호) => 단원 이름, weak }
+function packKid(id, st, info) {
+  const by = new Map();
+  for (const x of st.miss) { const k = JSON.stringify([x.d, info.kinds[x.a], String(x.t)]); by.set(k, (by.get(k) || 0) + 1); }
+  return {
+    id, grade: info.grade, weak: info.weak, stickers: st.stickers,
+    rec: Object.entries(st.days).flatMap(([d, l]) => l.map(x => [d, info.kinds[x.a], info.names(x.a, x.id), x.n, x.ok, x.id === 'retry'])),
+    miss: [...by].map(([k, c]) => [...JSON.parse(k), c]),
+  };
+}
+const WHY = { code: '연결 암호가 달라요. 다시 확인해 주세요.', busy: '지금 받는 곳이 바빠요. 잠시 뒤에 다시 눌러 주세요.' };
+// 보내고 나서 { ok, msg }
+async function send(url, body, ms = 40000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(url, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', signal: c.signal }), j = JSON.parse(await r.text());
+    return j.ok ? { ok: true, msg: '다 보냈어요!' } : { ok: false, msg: WHY[j.why] || '받는 곳에서 기록을 받지 못했어요. 기록은 태블릿에 그대로 있어요.' };
+  } catch { return { ok: false, msg: '보내지 못했어요. 인터넷이 되는지 봐 주세요. 기록은 태블릿에 그대로 있으니 나중에 다시 눌러도 돼요.' }; }
+  finally { clearTimeout(t); }
+}
+
+return {BOX, packKid, send};
+})();
 const M_voice = (() => {
 // 유치원생에게 하는 말. 같은 말이 이어져도 억양(높이, 빠르기, 끝맺음)과 말씨를 바꾼다.
 // 억양: [첫 높이, 끝 높이, 빠르기, 끝맺음]. 목소리 높이 1이 보통이다.
@@ -1289,7 +1315,9 @@ const { DECKS, DECKS2, TRACE, SAY } = M_words;
 const { makeBoard, hint, drawQ } = M_draw;
 const { tracer, LEVELS } = M_trace;
 const { orderOf, nextOf, drawOrder } = M_order;
+const { BOX, packKid, send } = M_sync;
 const { lively, clean, line: pickLine, ask, TITLE } = M_voice;
+
 
 
 
@@ -1305,7 +1333,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const copy = x => JSON.parse(JSON.stringify(x));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
-/* ---------- 저장: 이 태블릿 안에만 ---------- */
+/* ---------- 저장: 이 태블릿 안에. 밖으로는 동기화 단추를 누를 때만(sync.js) ---------- */
 let warned = false;
 const db = {
   get(k) { try { return JSON.parse(native ? native.load(k) : localStorage.getItem('gomapp.' + k)); } catch { return null; } },
@@ -1410,8 +1438,8 @@ function who() {
   kid = null;
   if (!set.pin || !set.kids.length) return setup();
   screen(`<div class="home"><h1 style="text-align:center">누가 공부할까요?</h1><div class="kids">${set.kids.map(k => `<button class="kid" data-a="kid" data-v="${k.id}"><div class="pic">${draw(k.theme, 'none', k.color)}</div><b>${esc(k.name)}</b><span>${GRADES[k.grade].name}</span></button>`).join('')}</div>
-    <div class="row center"><button class="btn small" data-a="adult">어른 화면</button></div></div>`,
-  { kid: id => { const k = set.kids.find(x => x.id === id); pad({ title: `${esc(k.name)}, 비밀번호를 눌러요`, pic: draw(k.theme, 'none', k.color), mode: k.mode, back: who, talk: k.grade === 'k', done: p => { if (p !== k.pin) return '다시 눌러 볼까요?'; kid = k; state = loadKid(k.id); home(); } }); }, adult: gate });
+    <div class="row center">${synced() ? '<button class="btn small honeyb" data-a="sync">🔄 동기화</button>' : ''}<button class="btn small" data-a="adult">어른 화면</button></div>${synced() ? `<p id="sm" style="text-align:center" aria-live="polite">${lastSync()}</p>` : ''}</div>`,
+  { sync: (_, b) => syncNow(b, $('#sm')), kid: id => { const k = set.kids.find(x => x.id === id); pad({ title: `${esc(k.name)}, 비밀번호를 눌러요`, pic: draw(k.theme, 'none', k.color), mode: k.mode, back: who, talk: k.grade === 'k', done: p => { if (p !== k.pin) return '다시 눌러 볼까요?'; kid = k; state = loadKid(k.id); home(); } }); }, adult: gate });
   if (set.kids.some(k => k.grade === 'k')) { little = true; guide(() => [[line('who')]], 350, 0); }
 }
 // 비밀번호 판. 그림은 3개, 숫자는 4개. done이 글을 돌려주면 그 글을 보이고 다시 받는다
@@ -1660,6 +1688,23 @@ function book() {
   guide(() => [[`스티커가 ${n}개 있어요! ${n ? line('book') : '공부를 끝내면 하나씩 받아요.'}`]], 350, 1);
 }
 
+/* ---------- 기록 동기화 ---------- */
+const synced = () => !!(BOX && set.sync?.code);
+const lastSync = () => (set.sync?.at ? `마지막 동기화 ${set.sync.at}` : '');
+const kinds = k => ({ d: k.grade === 'k' ? '따라 쓰기' : '받아쓰기', h: k.grade === 'k' ? '한글 놀이' : '맞춤법', m: '셈·수학' });
+// 따라 쓰기와 맞춤법의 번호가 겹쳐서(t1~t5) 과목(a)도 보고 이름을 찾는다
+const deckNames = st => {
+  const of = l => Object.fromEntries(l.map(x => [x.id, x.title])), d = { ...of([...TRACE, ...DECKS, ...DECKS2]), ...of(st.lists.map(l => ({ id: 's:' + l.id, title: l.title }))) }, q = of(ALL_STEPS);
+  return (a, id) => (id === 'retry' ? '틀린 것 다시' : (a === 'd' ? d : q)[id] || (a === 'd' ? '급수표' : '지난 공부'));
+};
+const weakOf = st => Object.entries(st.stats).filter(([t, v]) => TYPES[t] && v >= .15).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([t]) => TYPES[t].name);
+async function syncNow(btn, out) {
+  if (btn.disabled) return false; btn.disabled = true; out.textContent = '보내고 있어요…'; const sync = set.sync;
+  const r = await send(BOX, { code: sync.code, dev: set.dev, kids: set.kids.map(k => { const st = loadKid(k.id); return packKid(k.id, st, { grade: GRADES[k.grade].name, kinds: kinds(k), names: deckNames(st), weak: weakOf(st).join(', ') }); }) });
+  if (r.ok) { const d = new Date(); sync.at = `${today()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; if (set.sync === sync) saveSet(); }
+  btn.disabled = false; out.textContent = r.ok ? `${r.msg} ${lastSync()}` : r.msg; return r.ok;
+}
+
 /* ---------- 어른 화면 ---------- */
 function kidsEdit(firstTime) {
   kid = null;
@@ -1689,20 +1734,25 @@ function kidsEdit(firstTime) {
 }
 function adult(id = set.kids[0].id, msg = '') {
   kid = null; const k = set.kids.find(x => x.id === id), st = loadKid(id), draft = copy(st.lists), g = GRADES[k.grade]; let dirty = false;
-  const kn = { d: k.grade === 'k' ? '따라 쓰기' : '받아쓰기', h: k.grade === 'k' ? '한글 놀이' : '맞춤법', m: '셈·수학' };
-  const names = { retry: '틀린 것 다시', ...Object.fromEntries([...TRACE, ...DECKS, ...DECKS2, ...ALL_STEPS].map(x => [x.id, x.title])), ...Object.fromEntries(st.lists.map(l => ['s:' + l.id, l.title])) };
-  const weak = Object.entries(st.stats).filter(([t, v]) => TYPES[t] && v >= .15).sort((a, b) => b[1] - a[1]).slice(0, 6), days = Object.entries(st.days).sort().reverse().slice(0, 14), md = [...new Set(st.miss.map(x => x.d))].sort().reverse().slice(0, 14);
+  const kn = kinds(k), names = deckNames(st), weak = weakOf(st), days = Object.entries(st.days).sort().reverse().slice(0, 14), md = [...new Set(st.miss.map(x => x.d))].sort().reverse().slice(0, 14);
   const row = (d, a) => { const l = missOf(st.miss, d).filter(x => x.a === a); return l.length ? `<tr><td>${d}</td><td>${kn[a]}</td><td>${l.map(x => esc(x.t) + (x.c > 1 ? ` (${x.c}번)` : '')).join('<br>')}</td></tr>` : ''; };
   const away = f => { if (dirty) modal('저장하지 않은 급수표가 있어요.', [['계속 고치기', null], ['그냥 나가기', () => { f(); }]]); else f(); };
   screen(`${topBar('어른 화면')}<div class="tabs">${set.kids.map(x => `<button class="btn small ${x.id === id ? 'on' : ''}" data-a="tab" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
-    <div class="panel"><h2>${esc(k.name)}의 공부 기록</h2>${days.length ? `<table>${days.map(([d, l]) => l.map((x, i) => `<tr><td>${i ? '' : d}</td><td>${kn[x.a]}</td><td>${esc(names[x.id] || '급수표')}</td><td>${x.n}개 중 ${x.ok}개</td></tr>`).join('')).join('')}</table>` : '<p>아직 끝낸 공부가 없어요.</p>'}
-      ${weak.length ? `<p>요즘 자주 틀리는 것: ${weak.map(([t]) => TYPES[t].name).join(', ')}. 섞어서 풀 때 더 자주 나와요.</p>` : ''}</div>
+    <div class="panel"><h2>${esc(k.name)}의 공부 기록</h2>${days.length ? `<table>${days.map(([d, l]) => l.map((x, i) => `<tr><td>${i ? '' : d}</td><td>${kn[x.a]}</td><td>${esc(names(x.a, x.id))}</td><td>${x.n}개 중 ${x.ok}개</td></tr>`).join('')).join('')}</table>` : '<p>아직 끝낸 공부가 없어요.</p>'}
+      ${weak.length ? `<p>요즘 자주 틀리는 것: ${weak.join(', ')}. 섞어서 풀 때 더 자주 나와요.</p>` : ''}</div>
     <div class="panel"><h2>틀린 것 기록</h2>${md.length ? `<p>다시 해서 맞아도 여기에는 남아요. [ ] 안이 답이에요.</p><table class="miss">${md.map(d => row(d, 'd') + row(d, 'h') + row(d, 'm')).join('')}</table>` : '<p>아직 틀린 것이 없어요.</p>'}</div>
     ${g.d && k.grade !== 'k' ? `<div class="panel"><h2>학교 급수표</h2><p>한 줄에 문장 하나씩 적어 주세요. 띄어쓰기와 마침표도 적은 그대로 정답으로 나와요.</p><div id="lists"></div><div class="row"><button class="btn small" data-a="add">급수 추가</button><button class="btn small go" data-a="save">저장</button><span aria-live="polite">${msg}</span></div></div>` : ''}
     ${k.grade === 'k' ? `<div class="panel"><h2>따라 쓰기 기준</h2><div class="tabs" style="margin:0">${Object.entries(LEVELS).map(([v, l]) => `<button class="btn small ${v === (k.level || 'easy') ? 'on' : ''}" data-a="level" data-v="${v}">${l.name}</button>`).join('')}</div><p>느슨하게: 비슷하게만 써도 띵동이 나요. 보통: 다른 글자로 보이면 안 돼요. 꼼꼼하게: 또박또박 써야 해요. 공부 기록에서 맞은 수는 스스로 띵동까지 간 글자 수이고, 나머지는 넘어가기를 누른 글자예요.</p></div>` : ''}
     <div class="panel"><h2>소리</h2><p id="v"></p>${k.grade === 'k' ? '<p>유치원생에게는 모든 안내를 말로 하고, 같은 말도 억양을 바꿔서 해요. 소리 들어 보기를 여러 번 눌러 들어 보세요.</p>' : ''}<div class="row"><button class="btn small" data-a="test">소리 들어 보기</button><button class="btn small" data-a="rate" data-v="-0.1">더 느리게</button><button class="btn small" data-a="rate" data-v="0.1">더 빠르게</button><span id="rate"></span>${native ? '<button class="btn small" data-a="voice">태블릿 음성 설정 열기</button>' : ''}</div></div>
-    <div class="panel"><h2>설정</h2><div class="row"><button class="btn small" data-a="kids">아이들, 학년, 비밀번호 바꾸기</button><button class="btn small" data-a="pin">어른 비밀번호 바꾸기</button><button class="btn small" data-a="reset">${esc(k.name)}의 기록 모두 지우기</button></div><p>기록은 이 태블릿 안에만 있어요. ${native ? '앱을 지우면' : '크롬에서 인터넷 사용 기록의 "쿠키 및 사이트 데이터"를 지우면'} 기록도 지워져요.</p></div>`, {
+    ${BOX ? `<div class="panel"><h2>기록 동기화</h2>${synced() ? `<p>동기화를 누르면 아이들 기록이 연결된 구글 시트로 가요. 첫 화면에서도 누를 수 있어요.</p><div class="row"><button class="btn small go" data-a="sync">🔄 동기화</button><button class="btn small" data-a="unsync">연결 끊기</button></div>` : `<p>받은 연결 암호를 넣으면 동기화 단추가 생겨요. 학년, 공부한 날, 맞은 수, 틀린 문제가 가요. 이름과 비밀번호는 보내지 않아요.</p><input type="text" id="code" aria-label="연결 암호" placeholder="연결 암호 12자리" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button class="btn small go" data-a="link">연결하고 동기화</button></div>`}<p id="sm" aria-live="polite">${lastSync()}</p></div>` : ''}
+    <div class="panel"><h2>설정</h2><div class="row"><button class="btn small" data-a="kids">아이들, 학년, 비밀번호 바꾸기</button><button class="btn small" data-a="pin">어른 비밀번호 바꾸기</button><button class="btn small" data-a="reset">${esc(k.name)}의 기록 모두 지우기</button></div><p>기록은 이 태블릿 안에 있어요${synced() ? '. 동기화를 누를 때만 구글 시트로도 가요' : ''}. ${native ? '앱을 지우면' : '크롬에서 인터넷 사용 기록의 "쿠키 및 사이트 데이터"를 지우면'} 기록도 지워져요.</p></div>`, {
     back: () => away(who), tab: x => away(() => adult(x)), kids: () => away(() => kidsEdit(false)), pin: () => away(() => newPin('새 어른 비밀번호 4자리', 'num', () => adult(id), p => { set.pin = p; saveSet(); adult(id); })),
+    sync: (_, b) => syncNow(b, $('#sm')), unsync: () => modal('연결을 끊을까요?<br>이미 보낸 기록은 구글 시트에 남아요.', [['그대로 두기', null], ['연결 끊기', () => { delete set.sync; saveSet(); adult(id); }]]),
+    async link(_, b) {
+      const code = $('#code').value.trim(), sm = $('#sm'); if (code.replace(/[^0-9a-z]/gi, '').length < 12) { sm.textContent = '연결 암호 12자리를 모두 넣어 주세요.'; return; }
+      set.dev ||= 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); set.sync = { code }; saveSet(); const mine = set.sync;
+      if (await syncNow(b, sm)) { if (sm.isConnected) away(() => adult(id)); } else if (set.sync === mine) { delete set.sync; saveSet(); } // 처음 연결은 한 번 보내 봐야 맞는 암호인지 안다
+    },
     level: v => { k.level = v; saveSet(); app.querySelectorAll('[data-a=level]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }, voice: () => native.voiceSettings(), test: () => { little = k.grade === 'k'; speak(little ? '안녕! 같이 놀아요.' : '안녕하세요. 함께 공부해요.', false, () => { $('#v').textContent = '소리가 나오지 않았어요. 태블릿 설정에서 한국어 음성을 확인해 주세요.'; }); little = false; },
     rate(v) { set.prefs.rate = Math.min(1.2, Math.max(.5, +(set.prefs.rate + +v).toFixed(2))); saveSet(); rate(); },
     reset: () => modal(`${esc(k.name)}의 스티커와 기록을 모두 지울까요?<br>되돌릴 수 없어요. 급수표는 남아요.`, [['그대로 두기', null], ['모두 지우기', () => { db.set('kid_' + id, { ...blank(), lists: st.lists }); adult(id); }]]),
