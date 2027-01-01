@@ -1171,6 +1171,7 @@ DECKS.unshift({ id: 'c9', now: true, title: '참쌤 9급', sub: '문장 10개', 
     아, 불편해.
     우연히 마주쳤습니다.`) });
 const DECKS2 = [
+  ...DECKS.filter(d => d.id === 'c10'),
   { id: 'e1', now: true, title: '2학년 문장', sub: '조금 더 길어요', items: lines(`
     아침 일찍 일어나 체조를 했어요.
     동생과 함께 화분에 물을 주었어요.
