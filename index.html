@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2c6b4e">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png">
-<script>window.VOICE='voice-42fd130107.bin'</script>
+<script>window.VOICE='voice-1ba8650ecb.bin'</script>
 <title>숲속 친구들 공부놀이</title>
 <style>
 :root{--ink:#43291a;--soft:#7a5a45;--leaf:#3f8f6b;--leaf-d:#2c6b4e;--honey:#ffc93c;--honey-d:#d4940c;--berry:#e4574c;--berry-d:#b93a31;--sky:#3d86bd;--sky-d:#2a628e;--line:#b9d3b2;--card:#fff;--bg:#d9eed3;font-size:clamp(16px,2.1vmin + 3px,24px)}
@@ -128,6 +128,7 @@ body.dino{--leaf:#3c8f4f;--leaf-d:#27683a;--honey:#ffd05a;--sky-d:#1f6d9c;--line
 .quiz{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:1rem;text-align:center}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:1rem;width:min(100%,54rem)}.opts .btn{font-size:2.6rem;min-height:7rem;line-height:1.2;overflow-wrap:anywhere}.opts .btn.e{font-size:5rem}.opts .btn.ok{background:#dff3e4;box-shadow:0 .3rem 0 var(--leaf)}.opts .btn.no{opacity:.35}
 .opts.set{grid-template-columns:repeat(6,1fr)}.opts.set .btn{font-size:2rem;min-height:4.6rem;padding:.2rem}.opts .btn.on{background:#fff2c4;box-shadow:0 .3rem 0 var(--honey-d)}
+.bond{display:flex;gap:1.5rem;align-items:center;justify-content:center;flex-wrap:wrap}.bond .tree{width:15rem}.bond .cnt{flex-direction:column}.bond .dot{width:24rem;max-width:100%}
 .bigpic{font-size:7.5rem;line-height:1.15}
 .cnt{display:flex;gap:1.2rem;flex-wrap:wrap;justify-content:center;align-items:center;font-size:3rem}.cnt>div{display:grid;grid-template-columns:repeat(5,1.3em);gap:.12em;background:#fff;border-radius:1rem;padding:.35em;justify-items:center;line-height:1.25}.cnt s{opacity:.28}.opts .cnt{font-size:2.3rem}.opts .cnt>div{background:none;padding:0;grid-template-columns:repeat(4,1.25em)}
 .tabs{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}.tabs .on{background:var(--leaf-d);color:#fff}
@@ -795,6 +796,10 @@ const TK = {
   nf: ['모두 더하면', () => { const t = R(2, 9), a = R(1, t - 1), e = pick(COUNT); return pk('모두 합하면 몇 개일까요?', near(t, 1, 10), t, { pics: [[e, a], [e, t - a]], plus: '+', key: 'f' + e + a + '.' + t, help: `${a}개에서 이어서 세어 보세요.`, s: `${a} + ${t - a} = [${t}]` }); }],
   ng: ['남은 것은', () => { const t = R(2, 9), b = R(1, t - 1), e = pick(COUNT); return pk(`${NUMS[b] === '하나' ? '한' : { 둘: '두', 셋: '세', 넷: '네' }[NUMS[b]] || NUMS[b]} 개를 빼면 몇 개가 남을까요?`, near(t - b, 1, 9), t - b, { pics: [[e, t, b]], key: 'g' + e + t + '.' + b, help: '지워지지 않은 것만 세어요.', s: `${t} − ${b} = [${t - b}]` }); }],
 };
+// 가르기와 모으기(9까지). 1학년에 있던 것을 2027-01-01에 유치원으로 옮겼다. 그림을 세고 보기에서 고른다. tree: 가지 그림에 쓸 수
+const kg = (lo, hi) => () => { const t = R(lo, hi), a = R(1, t - 1), b = t - a, e = pick(COUNT); return pk(`${a}개와 ${b}개를 모으면 몇 개일까요?`, near(t, 1, hi), t, { p: '', pics: [[e, a], [e, b]], tree: { v: 'gather', nums: [a, b, t], blank: 2, ans: t }, key: 'kg' + a + '.' + b, help: `${a}개에서 이어서 세어 보세요.`, s: `${a}, ${b} 모으기 → ${t}` }); };
+const ks = (lo, hi) => () => { const t = R(lo, hi), a = R(1, t - 1), b = t - a, e = pick(COUNT); return pk(`${t}개를 ${a}개와 몇 개로 가를까요?`, near(b, 1, hi), b, { p: '', pics: [[e, t]], tree: { v: 'split', nums: [a, b, t], blank: 1, ans: b }, key: 'ks' + t + '.' + a, help: `${a}개를 빼고 남은 것을 세어 보세요.`, s: `${t} 가르기 → ${a}, ${b}` }); };
+Object.assign(TK, { kg5: ['모으기 (5까지)', kg(2, 5)], ks5: ['가르기 (5까지)', ks(2, 5)], kg9: ['모으기 (6~9)', kg(6, 9)], ks9: ['가르기 (6~9)', ks(6, 9)] });
 /* ---------- 맞춤법 ---------- */
 const TS = Object.fromEntries(Object.entries({ sa: '돼·되, 안·않', sb: '뜻이 다른 비슷한 말', sc: '틀리기 쉬운 낱말', sd: '어려운 맞춤법' }).map(([k, name]) => [k, [name, () => { const [p, a, b, why] = pick(SPELL[k]); return { v: 'pick', p, opts: mix([a, b]), get ans() { return this.opts.indexOf(a); }, key: p + a, help: why, s: p.replace(/○/g, `[${a}]`), word: 1 }; }]]));
 
@@ -816,7 +821,8 @@ const S4 = [
 const S5 = [
   ...MIX, ...DIV, st('q3', '5학년 1학기', '약분과 통분', '크기가 같은 분수', ['r1', 'r2']), st('q4', '5학년 1학기', '분모가 다른 분수', '더하기와 빼기', ['s_a', 's_m']),
   st('q5', '5학년 2학기', '분수의 곱셈', '', ['u1']), st('q6', '5학년 2학기', '소수의 곱셈', '', ['u2']), st('q7', '모두', '골고루 섞어서', '5학년 전체', ['z3', 'z4', 'q1', 'q2', 'q3', 'r1', 'r2', 's_a', 's_m', 'u1', 'u2'])];
-const SK = [st('w1', '쉬워요', '하나부터 다섯', '그림 세기', ['na']), st('w2', '쉬워요', '어느 쪽이 많을까', '많고 적음', ['nd']), st('w3', '쉬워요', '여섯부터 열', '그림 세기', ['nb']), st('w4', '조금 어려워요', '빠진 수 찾기', '차례로 세기', ['ne']), st('w5', '조금 어려워요', '열보다 많이', '20까지 세기', ['nc']), st('w6', '조금 어려워요', '더하면 몇 개', '그림 더하기', ['nf']), st('w7', '조금 어려워요', '남은 것은', '그림 빼기', ['ng']), st('w8', '모두', '골고루 섞어서', '수 놀이 전부', ['na', 'nb', 'nc', 'nd', 'ne', 'nf', 'ng'])];
+const SK = [st('w1', '쉬워요', '하나부터 다섯', '그림 세기', ['na']), st('w2', '쉬워요', '어느 쪽이 많을까', '많고 적음', ['nd']), st('w3', '쉬워요', '여섯부터 열', '그림 세기', ['nb']), st('w4', '조금 어려워요', '빠진 수 찾기', '차례로 세기', ['ne']), st('w5', '조금 어려워요', '열보다 많이', '20까지 세기', ['nc']), st('w6', '조금 어려워요', '더하면 몇 개', '그림 더하기', ['nf']), st('w7', '조금 어려워요', '남은 것은', '그림 빼기', ['ng']), { ...st('w9', '조금 어려워요', '가르기와 모으기', '9까지의 수', ['kg5', 'ks5', 'kg9', 'ks9']), plan: [['kg5', 8], ['ks5', 8], ['kg9', 7], ['ks9', 7]].flatMap(([t, n]) => Array(n).fill(t)) }, // 쉬운 것부터
+  st('w8', '모두', '골고루 섞어서', '수 놀이 전부', ['na', 'nb', 'nc', 'nd', 'ne', 'nf', 'ng', 'kg5', 'ks5', 'kg9', 'ks9'])];
 const HK = [st('v1', '쉬워요', '듣고 그림 고르기', '잘 들어 봐요', ['kb']), st('v2', '쉬워요', '듣고 글자 고르기', '가, 나, 다', ['kc']), st('v3', '조금 어려워요', '첫 글자 찾기', '사과의 첫 글자는?', ['kd']), st('v4', '조금 어려워요', '그림에 맞는 낱말', '낱말을 읽어 봐요', ['ka']), st('v5', '모두', '골고루 섞어서', '한글 놀이 전부', ['ka', 'kb', 'kc', 'kd'])];
 const H4 = [st('t1', '맞춤법', '돼·되, 안·않', '자주 헷갈려요', ['sa']), st('t2', '맞춤법', '비슷한 말', '낫다·낳다, 붙이다·부치다', ['sb']), st('t3', '맞춤법', '틀리기 쉬운 낱말', '며칠, 깨끗이', ['sc']), st('t4', '맞춤법', '어려운 맞춤법', '웬·왠, 로서·로써', ['sd']), st('t5', '모두', '골고루 섞어서', '맞춤법 전부', ['sa', 'sb', 'sc', 'sd'])];
 const EN = [st('en1', '하나씩 익히기', '주어 S, 서술어 V', '누가, ~다', ['e_sv']), st('en2', '하나씩 익히기', '목적어 O, 서술어 V', '~을, 를', ['e_ov']), st('en3', '하나씩 익히기', '보어 C, 목적어 O', '주어와 같은지 다른지', ['e_co']), st('en4', '섞어서 풀기', 'S, V, O, C 고르기', '밑줄 친 부분 맞히기', ['e_one']), st('en5', '섞어서 풀기', '문장 성분 찾기', '문장에서 골라내기', ['e_find']), st('en6', '섞어서 풀기', '문장 나누기', 'S / V / O', ['e_cut']), st('en7', '모두', '골고루 섞어서', '문장 성분 전부', ['e_mean', 'e_sv', 'e_ov', 'e_co', 'e_one', 'e_find', 'e_cut'])];
@@ -825,14 +831,24 @@ const isSpell = t => t in TS;
 // 학년마다 할 수 있는 공부. d 받아쓰기·따라 쓰기, h 한글·영어, m 수
 const GRADES = {
   k: { name: '유치원', d: '따라 쓰기', h: '한글 놀이', m: '수 놀이', steps: { h: HK, m: SK } },
-  1: { name: '1학년', d: '받아쓰기', m: '셈하기', steps: { m: S1 } },
+  1: { name: '1학년', d: '받아쓰기', m: '셈하기', steps: { m: S1.filter(x => x.id !== 'm1') } },
   2: { name: '2학년', d: '받아쓰기', m: '셈하기', steps: { m: S2 } },
   4: { name: '4학년', h: '영어', m: '수학', steps: { h: EN, m: S4 } },
   5: { name: '5학년', h: '영어', m: '수학', steps: { h: EN, m: S5 } },
 };
+// 1학년에서 뺀 가르기와 모으기(m1). 지난 기록의 이름을 보여 주려고 ALL_STEPS와 TYPES에는 남겨 둔다
+const isMoved = t => ['g5', 'g9', 's5', 's9'].includes(t);
+// 새 학년: 3월 1일이 지나면 1학년은 2학년, 4학년은 5학년이 된다. yr은 그 학년을 정한 학년도. 유치원은 그대로 둔다
+// yr이 없는 아이(2027-01-01 전에 정한 아이)는 3월을 기다리지 않고 바로 2027학년도로 올린다
+const schoolYear = (d = new Date()) => d.getFullYear() - (d.getMonth() < 2 ? 1 : 0);
+function grow(kids, d = new Date()) { // 바뀐 것이 있으면 true
+  const y = schoolYear(d); let hit = false;
+  for (const k of kids) if (k.yr === undefined || y > k.yr) { k.yr = k.yr === undefined ? Math.max(y, 2027) : y; k.grade = { 1: '2', 4: '5' }[k.grade] || k.grade; hit = true; }
+  return hit;
+}
 const ALL_STEPS = [...S1, ...S2, ...S4, ...S5.filter(x => !S4.includes(x)), ...SK, ...HK, ...H4, ...EN];
 
-return {gcd, show, josa, PICS, isSpell, GRADES, ALL_STEPS};
+return {gcd, show, josa, PICS, isSpell, GRADES, isMoved, schoolYear, grow, ALL_STEPS};
 })();
 const M_words = (() => {
 // 받아쓰기 기본 낱말과 문장. 고칠 때는 맞춤법과 띄어쓰기를 꼭 확인할 것.
@@ -1504,7 +1520,7 @@ return {keyOf, plan, ready, find, clip, load};
 const M_app = (() => {
 const { draw, stickers, stickerName, goal, THEMES } = M_friends;
 const { TYPES, make, keyOf, updateStat, mathText, missOf } = M_math;
-const { GRADES, ALL_STEPS, isSpell, gcd } = M_more;
+const { GRADES, ALL_STEPS, isSpell, isMoved, schoolYear, grow, gcd } = M_more;
 const { DECKS, DECKS2, TRACE, SAY } = M_words;
 const { makeBoard, hint, drawQ } = M_draw;
 const { tracer, LEVELS } = M_trace;
@@ -1552,6 +1568,11 @@ const loadKid = id => {
     const old = q => isSpell(q?.t); s.bank.h = (s.bank.h || []).filter(q => !old(q));
     for (const [k, c] of Object.entries(s.cur.h || {})) if (/^t\d$/.test(k) || c.items.some(x => old(x.q))) delete s.cur.h[k];
     for (const t of Object.keys(s.stats)) if (isSpell(t)) delete s.stats[t];
+  }
+  if (['1', '2'].includes(String(set.kids.find(k => k.id === id)?.grade))) { // 가르기와 모으기를 유치원으로 옮겼다. 지난 기록은 둔다
+    const old = q => isMoved(q?.t); s.bank.m = (s.bank.m || []).filter(q => !old(q));
+    for (const [k, c] of Object.entries(s.cur.m || {})) if (k === 'm1' || c.items.some(x => old(x.q))) delete s.cur.m[k];
+    for (const t of Object.keys(s.stats)) if (isMoved(t)) delete s.stats[t];
   }
   return s;
 };
@@ -1666,6 +1687,7 @@ const PICS = ['🍎', '🐟', '⭐', '🌸', '🚗', '🐰', '🎈', '🍄', '�
 function who() {
   kid = null;
   if (!set.pin || !set.kids.length) return setup();
+  if (grow(set.kids)) saveSet(); // 3월이 되면 새 학년으로
   screen(`<div class="home"><h1 style="text-align:center">누가 공부할까요?</h1><div class="kids">${set.kids.map(k => `<button class="kid" data-a="kid" data-v="${k.id}"><div class="pic">${draw(k.theme, 'none', k.color)}</div><b>${esc(k.name)}</b><span>${GRADES[k.grade].name}</span></button>`).join('')}</div>
     <div class="row center">${synced() ? '<button class="btn small honeyb" data-a="sync">🔄 동기화</button>' : ''}<button class="btn small" data-a="adult">어른 화면</button></div>${synced() ? `<p id="sm" style="text-align:center" aria-live="polite">${lastSync()}</p>` : ''}</div>`,
   { sync: (_, b) => syncNow(b, $('#sm')), kid: id => { const k = set.kids.find(x => x.id === id); pad({ title: `${esc(k.name)}, 비밀번호를 눌러요`, pic: draw(k.theme, 'none', k.color), mode: k.mode, back: who, talk: k.grade === 'k', done: p => { if (p !== k.pin) return '다시 눌러 볼까요?'; kid = k; state = loadKid(k.id); home(); } }); }, adult: gate });
@@ -1737,7 +1759,7 @@ function cleanSchool() { // 어른이 고치거나 지운 급수표는 다시 �
 }
 
 /* ---------- 공부 시작과 끝 ---------- */
-const ICON = { retry: '🌟', t1: '가', t2: 'ㄱ', t3: 'ㅏ', t4: '노', t5: '🦋', t6: '🐰', t7: '1', v1: '👂', v2: '👂', v3: '🍎', v4: '🖼️', v5: '🎁', w1: '🖐️', w2: '⚖️', w3: '🔟', w4: '🎈', w5: '🐟', w6: '➕', w7: '➖', w8: '🎁' };
+const ICON = { retry: '🌟', t1: '가', t2: 'ㄱ', t3: 'ㅏ', t4: '노', t5: '🦋', t6: '🐰', t7: '1', v1: '👂', v2: '👂', v3: '🍎', v4: '🖼️', v5: '🎁', w1: '🖐️', w2: '⚖️', w3: '🔟', w4: '🎈', w5: '🐟', w6: '➕', w7: '➖', w9: '🍬', w8: '🎁' };
 const isTrace = k => TRACE.some(d => d.id === k);
 function start(kind, id, given) {
   let s; const bank = state.bank[kind];
@@ -1847,7 +1869,7 @@ function quiz(kind, id) {
   const say = t => { const e = $('.say'); if (e) e.textContent = t; };
   const next = () => { if (state.cur[kind][id] !== s) return; if (s.i >= s.n) finish(kind, id); else rest(s, () => quiz(kind, id), kind); };
   const first = ok => { if (it.r === undefined) { count(kind, id, ok); it.r = ok; state.stats[q.t] = updateStat(state.stats[q.t], !ok); bankSet(kind, keyOf(q), q, !ok); } };
-  const help = () => { const h = $('#hint'); h.className = old ? 'hint' : 'hint t'; h.innerHTML = old ? hint(q) : rich(q.help); };
+  const help = () => { const h = $('#hint'); h.className = old ? 'hint' : 'hint t'; h.innerHTML = old ? hint(q) : rich(q.help); const c = q.tree && $('.bond .cnt'); if (c) c.outerHTML = `<div class="hint dot">${hint(q.tree)}</div>`; }; // 답 단추가 밀려나지 않게 그림 자리에서 바꾼다
   const reveal = () => { const h = $('#hint'); if (q.lines) { h.className = 'hint t'; h.innerHTML = `<ol class="lines">${q.lines.map(l => `<li>${rich(l)}</li>`).join('')}</ol>`; } else help(); };
   const right = paint => { busy = true; endGuide(); first(true); s.i++; save(); paint(); say(CHEER[Math.floor(Math.random() * CHEER.length)]); good(); if (little) { let quit; const t = setTimeout(() => { quit = tell(line('yes'), next, 600); }, 350); leave = () => { clearTimeout(t); quit?.(); }; return; } const t = setTimeout(next, it.r === false || q.word ? 1500 : 900); leave = () => clearTimeout(t); };
   const wrong = (soft, tell, note) => { if (it.r === undefined) { first(false); save(); soft(); say(note || '괜찮아요. 도움말을 보고 다시 해 볼까요?'); help(); } else { busy = told = true; s.i++; save(); reveal(); tell(); } };
@@ -1887,7 +1909,7 @@ function quiz(kind, id) {
     const many = q.v === 'set', ear = !!q.say, read = () => speak(q.en, false), on = new Set();
     const opt = (o, i) => `<button class="btn ${q.emoji ? 'e' : ''}" data-a="o" data-v="${i}">${Array.isArray(o) ? pics([o]) : esc(o)}</button>`;
     screen(`${progress(s)}<div class="quiz"><div class="row center">${q.en ? '<button class="btn honeyb" data-a="en">' + ic('🔊', '들어 보기') + '</button>' : ''}${ear ? '<button class="btn honeyb" data-a="say">' + ic('🔊', '다시 듣기') + '</button><button class="btn small" id="warn" data-a="peek" style="display:none">소리가 안 나요</button>' : ''}<div class="say" aria-live="polite"></div></div>
-      ${q.big ? `<div class="bigpic">${q.big}</div>` : ''}${q.pics ? pics(q.pics) : ''}<div class="txt ${q.p.length > 17 ? 'long' : ''}">${rich(q.p, '<span class="box">?</span>')}</div><div id="hint"></div>
+      ${q.big ? `<div class="bigpic">${q.big}</div>` : ''}${q.tree ? `<div class="bond">${pics(q.pics)}${drawQ(q.tree, '', '')}</div>` : q.pics ? pics(q.pics) : ''}${q.p ? `<div class="txt ${q.p.length > 17 ? 'long' : ''}">${rich(q.p, '<span class="box">?</span>')}</div>` : ''}<div id="hint"></div>
       <div class="opts ${many ? 'set' : 'n' + (q.wide ? 2 : q.opts.length)}">${q.opts.map(opt).join('')}</div>${many ? '<button class="btn mark go" data-a="ok" style="flex:none;min-width:14rem">확인</button>' : ''}${many ? '' : '<button class="btn go" data-a="nx" style="visibility:hidden">다음</button>'}</div>`,
     { out: () => menu(kind), say: talk, en: read, peek: () => modal(`어른이 소리 내어 읽어 주세요.<br><b style="font-size:2rem">${esc(q.ear || q.say)}</b>`, [['가리기', null]]), nx: () => { if (told) { told = false; next(); } },
       o(i, b) {
@@ -1938,10 +1960,10 @@ async function syncNow(btn, out) {
 /* ---------- 어른 화면 ---------- */
 function kidsEdit(firstTime) {
   kid = null;
-  const fresh = (grade, theme, color, mode) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', grade, theme, color, mode, pin: '' });
+  const fresh = (grade, theme, color, mode) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', grade, theme, color, mode, pin: '', yr: schoolYear() });
   let draft = set.kids.length ? copy(set.kids) : [fresh('k', 'dino', 0, 'pic'), fresh('1', 'bear', 0, 'num'), fresh('4', 'rabbit', 0, 'num')];
   const page = (msg = '') => {
-    screen(`${firstTime ? '<div class="top"><h2>아이들 정하기</h2></div>' : topBar('아이들 바꾸기')}<div class="panel"><p>이름을 적고 비밀번호를 정해 주세요. 3월에 새 학년이 되면 여기서 학년만 바꾸면 돼요. 기록과 스티커는 그대로 남아요.</p>
+    screen(`${firstTime ? '<div class="top"><h2>아이들 정하기</h2></div>' : topBar('아이들 바꾸기')}<div class="panel"><p>이름을 적고 비밀번호를 정해 주세요. 3월 1일이 되면 1학년은 2학년, 4학년은 5학년으로 저절로 바뀌어요. 기록과 스티커는 그대로 남아요.</p>
       ${draft.map((k, i) => `<div class="kidrow"><div class="pic">${draw(k.theme, 'none', k.color)}</div><div style="display:flex;flex-direction:column;gap:.6rem"><input type="text" data-n="${i}" value="${esc(k.name)}" placeholder="이름" maxlength="8" aria-label="이름"><div class="row">
         <select data-g="${i}" aria-label="학년">${['k', '1', '2', '4', '5'].map(g => `<option value="${g}" ${g === k.grade ? 'selected' : ''}>${GRADES[g].name}</option>`).join('')}</select>
         <select data-t="${i}" aria-label="친구">${Object.entries(THEMES).map(([t, n]) => `<option value="${t}" ${t === k.theme ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn small" data-a="color" data-v="${i}">색 바꾸기</button>
@@ -1957,7 +1979,7 @@ function kidsEdit(firstTime) {
         set.kids = draft; saveSet(); firstTime ? who() : adult();
       } });
     app.querySelectorAll('[data-n]').forEach(e => { e.oninput = () => { draft[e.dataset.n].name = e.value; }; });
-    app.querySelectorAll('[data-g]').forEach(e => { e.onchange = () => { draft[e.dataset.g].grade = e.value; }; });
+    app.querySelectorAll('[data-g]').forEach(e => { e.onchange = () => { const k = draft[e.dataset.g]; k.grade = e.value; k.yr = schoolYear(); }; });
     app.querySelectorAll('[data-t]').forEach(e => { e.onchange = () => { draft[e.dataset.t].theme = e.value; page(); }; });
   };
   page();
